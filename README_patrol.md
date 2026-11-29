@@ -18,6 +18,7 @@ Back to [Main Project Home](https://github.com/slgrobotics/articubot_one/wiki)
 - [Scripts at patrol stops](#scripts-at-patrol-stops)
   - [Speech and audio backends](#speech-and-audio-backends)
   - [How to install audio backends](#how-to-install-audio-backends)
+  - [Prepare the arm for travel](#prepare-the-arm-for-travel)
 - [Save a new map with orientation](#save-a-new-map-with-orientation)
 - [Dock staging points](#dock-staging-points)
 - [How the patrol works](#how-the-patrol-works)
@@ -399,6 +400,62 @@ aplay "$HOME/test.wav"
 If the default ALSA output is wrong, test your WAV with `aplay -D DEVICE` using
 a device name from `aplay -L`. Use that same name as `audio_device` for
 `aplay`, Flite, or Piper tasks.
+
+### Prepare the arm for travel
+
+Set `require_nav2_preparation: true` in the commander parameters and add
+exactly one `prepare_for_nav2` entry under `stops` in its `patrol_tasks_file`.
+The commander waits for the first valid battery reading at startup so it can
+choose between patrol and docking before running the preparation task.
+The commander runs the task before waypoint and object-approach navigation,
+recovery spins, docking, docking retry moves, and undocking. This includes
+moves requested by `/patrol/restart_at_stop`. Stop tasks can still control the
+arm and base themselves.
+
+Use this stub for an armless setup without a mock action server:
+
+```yaml
+stops:
+  prepare_for_nav2:
+    - name: Prepare for travel without an arm
+      executable: articubot_one patrol_prepare_for_nav2.py
+      stub: true
+      timeout_s: 20
+      enforce_monitoring_timeout: true
+```
+
+For a robot with an arm, set `stub: false` and configure the arm's ROS 2
+action name in `arm_action` and its interface type in `arm_action_type`
+using `package/action/ActionName`. The task sends `operation: stow` by
+default. Set `operation_field` if the action uses a goal string field other
+than `operation`. The action server owns how the arm folds and reports when
+it is safe to travel. Preparation failures hold patrol and appear on
+`/bt_log`. [Preparation script](https://github.com/slgrobotics/articubot_one/blob/lyrical/scripts/patrol_prepare_for_nav2.py)
+
+To test the real preparation path without an arm, start the mock action
+server from a second terminal with the rebuilt workspace sourced:
+
+```bash
+ros2 run turtlebot3_autonomous_patrol patrol_mock_arm.py --duration-s 2
+```
+
+Use these settings in the `prepare_for_nav2` task:
+
+```yaml
+stub: false
+arm_action: /mock_arm/execute_named_operation
+arm_action_type: turtlebot3_autonomous_patrol/action/MockArmOperation
+operation: stow
+timeout_s: 20
+```
+
+The mock publishes no motion commands. Use `--outcome abort` to report a
+failed stow, `--outcome reject` to reject the goal, or a duration longer
+than `timeout_s` to test timeout and cancellation.
+
+In the Four Rooms simulation, the commander waited for the first battery
+reading, ran a five-second mock stow, and sent the southwest-room waypoint
+goal after the mock reported completion.
 
 ## Save a new map with orientation
 

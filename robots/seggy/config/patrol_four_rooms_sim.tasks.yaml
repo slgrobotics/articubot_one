@@ -9,11 +9,28 @@
 #
 
 stops:
+  prepare_for_nav2:
+    - name: "Prepare arm for travel"
+      executable: "articubot_one patrol_prepare_for_nav2.py"
+
+      # Use stub mode for testing without a real or mock arm, the script will not try to execute the arm action.
+      #stub: true
+      #timeout_s: 20
+    
+      # run the mock arm:
+      #      ros2 run turtlebot3_autonomous_patrol patrol_mock_arm.py --duration-s 5
+      stub: false
+      arm_action: /mock_arm/execute_named_operation
+      arm_action_type: turtlebot3_autonomous_patrol/action/MockArmOperation
+      operation: stow
+
+      enforce_monitoring_timeout: true
+
   southwest_room:
     - name: "Starting patrol with eSpeak NG"
       executable: "articubot_one patrol_say_at_stop.py"
       backend: espeak-ng
-      text: "Seggy here - starting patrol in the southwest room."
+      text: "Seggy here - speaking with Espeak-ng starting patrol in the southwest room."
       voice: en-us
       words_per_minute: 160
       pitch: 50

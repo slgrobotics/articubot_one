@@ -31,6 +31,7 @@ install(PROGRAMS
   scripts/patrol_rotate_at_stop.py
   scripts/patrol_wait_at_stop.py
   scripts/patrol_say_at_stop.py
+  scripts/patrol_prepare_for_nav2.py
   scripts/gps_waypoint_follower.py
   scripts/xy_waypoint_follower.py
   scripts/seggy_docking_endurance.sh

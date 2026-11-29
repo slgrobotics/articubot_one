@@ -19,6 +19,7 @@ patrol_commander:
 
     # Tasks to execute at each stop. Path is relative to ~/robot_ws.
     patrol_tasks_file: src/articubot_one/robots/seggy/config/patrol_four_rooms_sim.tasks.yaml
+    require_nav2_preparation: true
 
     # Ordered dock list for multi-dock support. Path is relative to ~/robot_ws.
     patrol_docks_file: src/articubot_one/robots/seggy/config/patrol_sim.docks.yaml
