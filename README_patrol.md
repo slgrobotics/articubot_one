@@ -15,6 +15,7 @@ Back to [Main Project Home](https://github.com/slgrobotics/articubot_one/wiki)
 - [Start and monitor the patrol](#start-and-monitor-the-patrol)
 - [Sim Patrol points](#sim-patrol-points)
 - [Scripts at patrol stops](#scripts-at-patrol-stops)
+  - [Speech and audio backends](#speech-and-audio-backends)
 - [Save a new map with orientation](#save-a-new-map-with-orientation)
 - [Dock staging points](#dock-staging-points)
 - [How the patrol works](#how-the-patrol-works)
@@ -231,10 +232,71 @@ form `articubot_one patrol_*_at_stop.py`, and the settings for that script.
 | --- | --- | --- |
 | [`patrol_rotate_at_stop.py`](https://github.com/slgrobotics/articubot_one/blob/lyrical/scripts/patrol_rotate_at_stop.py) | Turns Seggy in place and measures progress with wheel odometry. Positive angles turn left. | `angle_deg`, `angular_speed_rad_s`, `timeout_s`, `use_sim_time` |
 | [`patrol_wait_at_stop.py`](https://github.com/slgrobotics/articubot_one/blob/lyrical/scripts/patrol_wait_at_stop.py) | Waits without commanding motion, using elapsed real time. | `duration_s` |
-| [`patrol_say_at_stop.py`](https://github.com/slgrobotics/articubot_one/blob/lyrical/scripts/patrol_say_at_stop.py) | Speaks a message on the machine running Patrol Commander. It requires `espeak-ng` and a working audio output on that machine. | `text`, `voice`, `words_per_minute`, `pitch`, `amplitude`, `audio_device`, `timeout_s` |
+| [`patrol_say_at_stop.py`](https://github.com/slgrobotics/articubot_one/blob/lyrical/scripts/patrol_say_at_stop.py) | Speaks a message or plays a WAV on the machine running Patrol Commander. | `backend`, `audio_device`, `timeout_s`, plus the settings below |
 
 The scripts emit JSON start, progress, and finish messages. The commander
 forwards their `log` field to `/bt_log` as `RunPatrolTask:` messages.
+
+### Speech and audio backends
+
+| `backend` | Runs on the commander host | Task settings |
+| --- | --- | --- |
+| `espeak-ng` (default) | Speaks directly with eSpeak NG. | Required `text`. Optional `voice`, `words_per_minute`, `pitch`, and `amplitude`. |
+| `flite` | Renders speech with Flite and plays it through `aplay`. | Required `text`. Optional `voice`. |
+| `piper` | Renders speech with Piper and plays it through `aplay`. | Required `text` and `piper_model`. Optional `piper_python`, which defaults to `~/piper-env/bin/python`. |
+| `aplay` | Plays a prerecorded WAV through `aplay`. | Required `audio_file`. |
+
+Here is how a stop's task list might look. If using `piper`, adjust the model path to where you downloaded the ONNX file and its companion JSON file.
+
+```yaml
+stops:
+  southwest_room:
+    - name: "Starting patrol with eSpeak NG"
+      executable: "articubot_one patrol_say_at_stop.py"
+      backend: espeak-ng
+      text: "Seggy here - starting patrol in the southwest room."
+      voice: en-us
+      words_per_minute: 160
+      pitch: 50
+      amplitude: 100
+      audio_device: null  # Use the host's default audio output.
+      timeout_s: 30
+      enforce_monitoring_timeout: true
+
+    - name: "Announce the southwest room with Flite"
+      executable: "articubot_one patrol_say_at_stop.py"
+      backend: flite
+      text: "This is Seggy speaking with Flite in the southwest room."
+      voice: kal
+      audio_device: null
+      timeout_s: 30
+      enforce_monitoring_timeout: true
+
+    - name: "Announce the southwest room with Piper"
+      executable: "articubot_one patrol_say_at_stop.py"
+      backend: piper
+      text: "This is Seggy speaking with Piper in the southwest room."
+      piper_python: "~/piper-env/bin/python"
+      piper_model: "~/en_US-ryan-medium.onnx"
+      audio_device: null
+      timeout_s: 30
+      enforce_monitoring_timeout: true
+
+    - name: "Play the prerecorded test message"
+      executable: "articubot_one patrol_say_at_stop.py"
+      backend: aplay
+      audio_file: "~/test.wav"
+      audio_device: null
+      timeout_s: 30
+      enforce_monitoring_timeout: true
+
+```
+
+File paths accept `~`. Relative file paths resolve from the task YAML directory.
+Piper uses the configured Python directly, so virtual environment activation is
+unnecessary. All backends accept an optional `audio_device` and use the host's
+default audio output otherwise. The task's `timeout_s` defaults to 60 seconds and
+covers synthesis and playback together. Cancellation stops the active subprocess.
 
 ## Save a new map with orientation
 

@@ -10,14 +10,44 @@
 
 stops:
   southwest_room:
-    - name: "Starting patrol"
-      executable: "articubot_one patrol_say_at_stop.py"  # using espeak-ng
+    - name: "Starting patrol with eSpeak NG"
+      executable: "articubot_one patrol_say_at_stop.py"
+      backend: espeak-ng
       text: "Seggy here - starting patrol in the southwest room."
       voice: en-us
       words_per_minute: 160
       pitch: 50
       amplitude: 100
+      audio_device: null  # Use the host's default audio output.
       timeout_s: 30
+      enforce_monitoring_timeout: true
+
+    - name: "Announce the southwest room with Flite"
+      executable: "articubot_one patrol_say_at_stop.py"
+      backend: flite
+      text: "This is Seggy speaking with Flite in the southwest room."
+      voice: kal
+      audio_device: null
+      timeout_s: 30
+      enforce_monitoring_timeout: true
+
+    - name: "Announce the southwest room with Piper"
+      executable: "articubot_one patrol_say_at_stop.py"
+      backend: piper
+      text: "This is Seggy speaking with Piper in the southwest room."
+      piper_python: "~/piper-env/bin/python"
+      piper_model: "~/en_US-ryan-medium.onnx"
+      audio_device: null
+      timeout_s: 30
+      enforce_monitoring_timeout: true
+
+    - name: "Play the prerecorded test message"
+      executable: "articubot_one patrol_say_at_stop.py"
+      backend: aplay
+      audio_file: "~/test.wav"
+      audio_device: null
+      timeout_s: 30
+      enforce_monitoring_timeout: true
 
     - name: "Rotate left two turns"
       executable: "articubot_one patrol_rotate_at_stop.py"  # see scripts/patrol_rotate_at_stop.py
