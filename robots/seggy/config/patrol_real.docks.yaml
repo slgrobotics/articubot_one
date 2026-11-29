@@ -1,0 +1,9 @@
+# Paths are relative to ~/robot_ws.
+docks:
+  docking_catalogue: src/articubot_one/robots/seggy/config/docking_real.yaml
+  docking_params_file: src/articubot_one/robots/seggy/config/docking_nav2_real.yaml
+  simulate_dock_recharge: false
+  dock_selection_strategy: priority
+  dock_candidates:
+    - dock_id: real_v_bay
+      max_dock_retries: 0

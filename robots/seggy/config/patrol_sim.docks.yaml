@@ -1,0 +1,16 @@
+
+#
+# Dock IDs refer to entries in the docking catalogue. Paths are relative to ~/robot_ws.
+#
+docks:
+  docking_catalogue: src/articubot_one/robots/seggy/config/docking_four_rooms_sim.yaml
+  docking_params_file: src/articubot_one/robots/seggy/config/docking_nav2_sim.yaml
+  simulate_dock_recharge: true
+  dock_selection_strategy: "random"  # "random", "priority" or "closest"
+
+  dock_candidates:         # List order applies to the priority strategy.
+    - dock_id: sim_v_bay
+      max_dock_retries: 2
+      dock_retry_pose: [5.222, -3.797, 0.0]  # map x, y, yaw in radians; 2 m west of staging
+    - dock_id: sim_trapezoid_bay
+      max_dock_retries: 2

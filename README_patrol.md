@@ -141,18 +141,30 @@ ros2 run turtlebot3_autonomous_patrol patrol_commander --ros-args --params-file 
 
 This uses Seggy's running Nav2 stack. Leave the TurtleBot3 simulator and its navigation launch out of this setup. The patrol commander currently expects the global `/navigate_to_pose` action.
 
-The `patrol_sim.yaml` profile selects `sim_v_bay` and enables Gazebo recharge.
-The commander logs docking stages on `/bt_log`, starts simulation recharge when docking requests charge confirmation (or after successful positioning if it skips that stage), 
-and confirms from fresh battery status that recharge has stopped before undocking.
-Patrol resumes after undocking succeeds.
+The `patrol_sim.yaml` profile loads `patrol_sim.docks.yaml`. It enables Gazebo recharge
+and lists `sim_v_bay` and `sim_trapezoid_bay`. Start Seggy with the same docking catalogue
+and Nav2 docking settings referenced in that file. Relative paths resolve from `~/robot_ws`
+when using the commands above.
 
-If the docking server rejects a goal, the commander retries without moving to pre-staging. It waits 2 seconds initially and backs off to at most 30 seconds between requests.
-The simulation profile also allows two retries after a recoverable failure on an accepted docking goal. Before each retry, Nav2 drives to `dock_retry_pose`,
-a map-frame position and yaw about 2 m west of the V-bay staging pose. If pre-staging fails, the docking retry budget is exhausted, or charging or undocking fails,
-the commander holds patrol and logs the cause.
-Restart it after resolving the fault.
+- `random` shuffles the candidates once per charge cycle.
+- `priority` tries candidates in YAML order.
+- `closest` uses `/compute_path_to_pose` to rank valid paths to the staging poses, using
+  offsets from `docking_params_file`. Candidates without a valid path are skipped for that
+  pass.
 
-The hardware profile selects `real_v_bay` and leaves recharge to the physical dock. Use that profile with Seggy's hardware docking bringup enabled.
+The commander gives a rejected goal up to three retries, beginning with a two-second
+delay. Recoverable failures of accepted goals use the candidate’s `max_dock_retries`
+and optional map-frame `dock_retry_pose`. After those retries are exhausted, the commander
+moves on to the next candidate. If every eligible candidate fails or motion safety is
+uncertain, patrol stays paused and the cause is logged on `/bt_log`.
+
+In simulation, the commander starts recharge when docking requests charge confirmation
+or after successful positioning. It confirms from a fresh battery sample that recharge
+has stopped before undocking or retrying after a failed docking attempt. Patrol resumes
+after undocking succeeds.
+
+The hardware profile loads `patrol_real.docks.yaml`, whose only candidate is `real_v_bay`.
+Use that profile with Seggy’s hardware docking bringup enabled.
 
 Watch the behavior tree in a separate terminal:
 
@@ -248,7 +260,7 @@ Only the low-battery gate can start docking.
 | Object detection | Demo subscriber listens for a string on `/detections` and supplies a fixed inspection pose. |
 | Recovery | Demo spin publishes an unstamped `Twist` on `cmd_vel`, followed by a short wait and retry. |
 | Battery check | Reads `sensor_msgs/msg/BatteryState` on `/battery/battery_state`. Set `-p low_battery_threshold:=0.25` in the commander’s ROS arguments for a 25% cutoff. The default is 20%. After a low reading, patrol waits for `full_battery_threshold` (default 1.0) or `FULL` status. For a 95% restart threshold, also pass `-p full_battery_threshold:=0.95`. Patrol can start before the first valid reading. |
-| Charging | Calls `/dock_robot` for the configured `dock_id`, waits for the full battery condition, then calls `/undock_robot`. |
+| Charging | Selects a dock from `patrol_docks_file` and calls `/dock_robot`, waits for the full battery condition, then calls `/undock_robot`. |
 
 ============================================
 
