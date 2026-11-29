@@ -16,6 +16,7 @@ Back to [Main Project Home](https://github.com/slgrobotics/articubot_one/wiki)
 - [Sim Patrol points](#sim-patrol-points)
 - [Scripts at patrol stops](#scripts-at-patrol-stops)
   - [Speech and audio backends](#speech-and-audio-backends)
+  - [How to install audio backends](#how-to-install-audio-backends)
 - [Save a new map with orientation](#save-a-new-map-with-orientation)
 - [Dock staging points](#dock-staging-points)
 - [How the patrol works](#how-the-patrol-works)
@@ -297,6 +298,73 @@ Piper uses the configured Python directly, so virtual environment activation is
 unnecessary. All backends accept an optional `audio_device` and use the host's
 default audio output otherwise. The task's `timeout_s` defaults to 60 seconds and
 covers synthesis and playback together. Cancellation stops the active subprocess.
+
+### How to install audio backends
+
+On a Raspberry Pi 5 running 64-bit Ubuntu 26.04.1 Server, install the backends
+on the machine that runs Patrol Commander. Connect a speaker through an audio
+device such as a USB adapter or an HDMI display with speakers. Test from the
+same account that runs the commander so you use its audio device and permissions.
+[Raspberry Pi 5 specifications](https://www.raspberrypi.com/products/raspberry-pi-5/)
+
+**eSpeak NG** starts quickly and has a distinctly synthetic voice. It suits
+short status reports and alerts. Patrol uses it by default and plays speech
+directly. [Ubuntu package](https://packages.ubuntu.com/en/resolute/espeak-ng)
+
+```bash
+sudo apt update
+sudo apt install espeak-ng
+espeak-ng -v en-us "Seggy has reached the southwest room."
+```
+
+**Flite** is a lightweight synthesizer for short spoken prompts. The patrol
+script renders a WAV and plays it with ALSA. Use `flite -lv` to see the
+installed voices. [Ubuntu package](https://packages.ubuntu.com/en/resolute/flite)
+
+```bash
+sudo apt install flite alsa-utils
+flite -voice kal -t "Seggy is ready." -o /tmp/seggy-flite.wav
+aplay /tmp/seggy-flite.wav
+```
+
+**Piper** generates more natural-sounding speech locally. It suits messages
+for people nearby. It needs a downloaded voice model and uses more storage
+and compute than the lightweight synthesizers. Install Piper as the commander
+user and keep the voice's `.onnx` and `.onnx.json` files together.
+[Piper CLI documentation](https://github.com/OHF-Voice/piper1-gpl/blob/main/docs/CLI.md)
+
+```bash
+sudo apt install python3-venv alsa-utils
+python3 -m venv "$HOME/piper-env"
+"$HOME/piper-env/bin/python" -m pip install piper-tts
+mkdir -p "$HOME/voices"
+(
+  cd "$HOME/voices" || exit 1
+  "$HOME/piper-env/bin/python" -m piper.download_voices en_US-ryan-medium
+)
+printf '%s\n' "Seggy is ready." | "$HOME/piper-env/bin/python" -m piper \
+  -m "$HOME/voices/en_US-ryan-medium.onnx" -f /tmp/seggy-piper.wav
+aplay /tmp/seggy-piper.wav
+```
+
+Set `piper_model: ~/voices/en_US-ryan-medium.onnx` in the task YAML.
+The default `piper_python` already points to this virtual environment.
+
+**aplay** plays prerecorded audio with no synthesis step. Use it for chimes,
+fixed alerts, or a recorded human voice. It also handles playback for the
+Flite and Piper tasks. [Ubuntu package](https://packages.ubuntu.com/en/resolute/alsa-utils)
+
+```bash
+sudo apt install alsa-utils
+aplay -l
+aplay -L
+# Use a WAV you already have, or one generated above.
+aplay "$HOME/test.wav"
+```
+
+If the default ALSA output is wrong, test your WAV with `aplay -D DEVICE` using
+a device name from `aplay -L`. Use that same name as `audio_device` for
+`aplay`, Flite, or Piper tasks.
 
 ## Save a new map with orientation
 
