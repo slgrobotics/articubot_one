@@ -20,6 +20,7 @@ Back to [Main Project Home](https://github.com/slgrobotics/articubot_one/wiki)
 - [Run the office patrol on the real robot](#run-the-office-patrol-on-the-real-robot)
   - [Office patrol stops](#office-patrol-stops)
   - [Arrival and monitoring](#arrival-and-monitoring)
+- [Overnight test in sim](#overnight-test-in-sim)
 - [Verification and remaining work](#verification-and-remaining-work)
 
 -------------
@@ -323,6 +324,30 @@ Use the same [monitoring commands](#start-and-monitor-the-patrol) as in simulati
 If you stop the commander while Seggy is moving, check whether a Nav2 goal is still active and cancel it in RViz if needed.
 
 The three poses were sampled on hardware. A complete autonomous office lap has yet to be verified. The patrol tree still uses demo object detection. Verify the docking and charging cycle on hardware before relying on automatic charge stops.
+
+## Overnight test in sim
+
+Here is an AI analysis of an overnight test - Seggy was running without patrol stopping, randomly selecting charging bays.
+
+**The overnight log confirms five successful charging sessions at the trapezoid bay.** The earlier excerpt ended before any of those successes. In the full 15-hour,
+52-minute run, Seggy completed all 48 charging cycles and resumed patrol after each one.
+
+| First dock selected | Cycles | Outcome | Median time to resume patrol |
+|---|---:|---|---:|
+| V-bay | 24 | All 24 charged at the V-bay | 2:39 |
+| Trapezoid bay | 24 | 5 charged at the trapezoid, 19 switched to the V-bay | 3:17 when the trapezoid succeeded, 7:22 on failover |
+
+The V-bay completed all 43 cycles it handled, including the 19 failovers.
+The trapezoid completed **5 of 24 cycles** when selected first. Of its 63 accepted attempts that failed, 49 reported a dock pose or robot TF unavailable during alignment,
+13 reported failed detection, and one timed out waiting for yaw alignment to settle. Seven additional trapezoid goals were rejected before execution. 
+The successful cycles confirm that the trapezoid can charge and undock when alignment succeeds.
+
+**Patrol stayed active.** Seggy recorded 270 waypoint arrivals, 325 completed rotations, and 48 completed waits. It logged no terminal patrol-navigation failures or patrol holds.
+Low battery interrupted 33 navigation legs, 14 rotations, and one wait. Stop 3 remained worth investigating for occasional slow approaches.
+Its full-run median was **1:37**, although the worst approach took **3:22**. 
+
+Charging itself took a median of **6 seconds** after docking, because of the 88%–89% [battery band](https://github.com/slgrobotics/articubot_one/blob/lyrical/robots/seggy/config/patrol_sim.yaml#L14)
+and artificially reduced [charging_time](https://github.com/slgrobotics/articubot_one/blob/lyrical/description/battery.xacro#L59C7-L59C41).
 
 ## Verification and remaining work
 
