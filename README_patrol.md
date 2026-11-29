@@ -14,6 +14,7 @@ Back to [Main Project Home](https://github.com/slgrobotics/articubot_one/wiki)
 - [Start Seggy with the saved map](#start-seggy-with-the-saved-map)
 - [Start and monitor the patrol](#start-and-monitor-the-patrol)
 - [Sim Patrol points](#sim-patrol-points)
+- [Scripts at patrol stops](#scripts-at-patrol-stops)
 - [Save a new map with orientation](#save-a-new-map-with-orientation)
 - [Dock staging points](#dock-staging-points)
 - [How the patrol works](#how-the-patrol-works)
@@ -219,6 +220,21 @@ The commander monitors each task for up to five minutes by default. Set
 `enforce_monitoring_timeout: false` on a task that needs more time. A script’s own
 timeout still applies. Keep Nav2 actions under Patrol Commander and use stop
 tasks for local operations such as rotation and sensor reads.
+
+## Scripts at patrol stops
+
+The [Four Rooms task YAML](robots/seggy/config/patrol_four_rooms_sim.tasks.yaml)
+configures these executables. Each entry has a `name`, an `executable` in the
+form `articubot_one patrol_*_at_stop.py`, and the settings for that script.
+
+| Script | What it does | Main settings |
+| --- | --- | --- |
+| [`patrol_rotate_at_stop.py`](scripts/patrol_rotate_at_stop.py) | Turns Seggy in place and measures progress with wheel odometry. Positive angles turn left. | `angle_deg`, `angular_speed_rad_s`, `timeout_s`, `use_sim_time` |
+| [`patrol_wait_at_stop.py`](scripts/patrol_wait_at_stop.py) | Waits without commanding motion, using elapsed real time. | `duration_s` |
+| [`patrol_say_at_stop.py`](scripts/patrol_say_at_stop.py) | Speaks a message on the machine running Patrol Commander. It requires `espeak-ng` and a working audio output on that machine. | `text`, `voice`, `words_per_minute`, `pitch`, `amplitude`, `audio_device`, `timeout_s` |
+
+The scripts emit JSON start, progress, and finish messages. The commander
+forwards their `log` field to `/bt_log` as `RunPatrolTask:` messages.
 
 ## Save a new map with orientation
 
