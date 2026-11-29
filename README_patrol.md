@@ -305,9 +305,8 @@ On a Raspberry Pi 5 running 64-bit Ubuntu 26.04.1 Server, install the backends
 on the machine that runs Patrol Commander. Connect a speaker through an audio
 device such as a USB adapter or an HDMI display with speakers. Test from the
 same account that runs the commander so you use its audio device and permissions.
-[Raspberry Pi 5 specifications](https://www.raspberrypi.com/products/raspberry-pi-5/)
 
-**eSpeak NG** starts quickly and has a distinctly synthetic voice. It suits
+- **eSpeak NG** starts quickly and has a distinctly synthetic voice. It suits
 short status reports and alerts. Patrol uses it by default and plays speech
 directly. [Ubuntu package](https://packages.ubuntu.com/en/resolute/espeak-ng)
 
@@ -315,9 +314,20 @@ directly. [Ubuntu package](https://packages.ubuntu.com/en/resolute/espeak-ng)
 sudo apt update
 sudo apt install espeak-ng
 espeak-ng -v en-us "Seggy has reached the southwest room."
+
+# Try these three combinations to see which tone fits your ear best.
+# • Warm and natural (Best overall): Use +m3 with a slightly lower pitch.bash
+espeak-ng -v en-us+m3 -s 150 -p 42 "This is the m3 voice variant, which sounds warmer and smoother."
+
+# • Deep and calm: Use +m7 for a deeper, more relaxed male tone.bash
+espeak-ng -v en-us+m7 -s 145 -p 38 "This is the m7 voice variant, which adds more bass and reduces sharpness."
+
+# • Softer synthesis (Klatt engine): Append +klatt to switch to eSpeak NG's softer formant synthesizer,
+#   which removes much of the metallic buzz.bash
+espeak-ng -v en-us+m3+klatt -s 150 -p 45 "Using the Klatt variant softens the harsh electronic edges."
 ```
 
-**Flite** is a lightweight synthesizer for short spoken prompts. The patrol
+- **Flite** is a lightweight synthesizer for short spoken prompts. The patrol
 script renders a WAV and plays it with ALSA. Use `flite -lv` to see the
 installed voices. [Ubuntu package](https://packages.ubuntu.com/en/resolute/flite)
 
@@ -327,7 +337,7 @@ flite -voice kal -t "Seggy is ready." -o /tmp/seggy-flite.wav
 aplay /tmp/seggy-flite.wav
 ```
 
-**Piper** generates more natural-sounding speech locally. It suits messages
+- **Piper** generates more natural-sounding speech locally. It suits messages
 for people nearby. It needs a downloaded voice model and uses more storage
 and compute than the lightweight synthesizers. Install Piper as the commander
 user and keep the voice's `.onnx` and `.onnx.json` files together.
@@ -350,7 +360,7 @@ aplay /tmp/seggy-piper.wav
 Set `piper_model: ~/voices/en_US-ryan-medium.onnx` in the task YAML.
 The default `piper_python` already points to this virtual environment.
 
-**aplay** plays prerecorded audio with no synthesis step. Use it for chimes,
+- **aplay** plays prerecorded audio with no synthesis step. Use it for chimes,
 fixed alerts, or a recorded human voice. It also handles playback for the
 Flite and Piper tasks. [Ubuntu package](https://packages.ubuntu.com/en/resolute/alsa-utils)
 
