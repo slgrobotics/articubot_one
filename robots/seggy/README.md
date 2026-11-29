@@ -86,8 +86,8 @@ polling, or pass it when launching `wifi_survey_v2.launch.py` directly. Keep
 ### Docking configuration
 
 For **real Seggy’s `real_v_bay`**, the checked-in configuration puts the **parking pose 60 cm out from the V apex** and the **staging pose another 50 cm out**, both measured at `base_link` along the dock centerline. Seggy faces into the bay at both poses. These are configured distances, not measurements from the running robot.
-- [Hardware catalogue](https://github.com/slgrobotics/articubot_one/tree/lyrical/robots/seggy/config/docking_real.yaml) 
-- [Hardware docking settings](https://github.com/slgrobotics/articubot_one/tree/lyrical/robots/seggy/config/docking_nav2_real.yaml)
+- [Hardware catalogue](https://github.com/slgrobotics/articubot_one/blob/lyrical/robots/seggy/config/docking_real.yaml)
+- [Hardware docking settings](https://github.com/slgrobotics/articubot_one/blob/lyrical/robots/seggy/config/docking_nav2_real.yaml)
 
 | Point in the sequence | Nominal `base_link` distance from the V apex |
 |---|---:|
@@ -110,7 +110,7 @@ The key distinction is that **Nav2’s XY tolerance is a radius around its goal*
 | Stay within the insertion corridor | Relative to the insertion start, at most **1 cm lateral drift** and **5° heading error**. More than **5 mm backward** aborts. The **15 cm travel cap** is measured from insertion start, with **3 cm plus a velocity-based allowance** reserved for braking. |
 | Finish undocking | Within **5 cm XY** and **5.7° yaw** of the retreat target. |
 
-The detector has separate association limits. It searches within **95 cm** of the expected landmark, accepts a fitted pose within **45 cm** of its prior and **25°** of its expected heading, and allows **±11°** on the V opening angle. Those settings affect *which detection is accepted*. The staging and arrival checks use the accepted detection to decide whether Seggy can proceed. [Detector catalogue](https://github.com/slgrobotics/articubot_one/tree/lyrical/robots/seggy/config/docking_real.yaml) · [Approach checks](/home/sergei/robot_ws/src/dock_detector_nav2/src/lidar_dock.cpp) · [Alignment and insertion](/home/sergei/robot_ws/src/dock_detector/dock_detector/docking_alignment.py)
+The detector has separate association limits. It searches within **95 cm** of the expected landmark, accepts a fitted pose within **45 cm** of its prior and **25°** of its expected heading, and allows **±11°** on the V opening angle. Those settings affect *which detection is accepted*. The staging and arrival checks use the accepted detection to decide whether Seggy can proceed. [Detector catalogue](https://github.com/slgrobotics/articubot_one/blob/lyrical/robots/seggy/config/docking_real.yaml) · [Approach checks](/home/sergei/robot_ws/src/dock_detector_nav2/src/lidar_dock.cpp) · [Alignment and insertion](/home/sergei/robot_ws/src/dock_detector/dock_detector/docking_alignment.py)
 
 If you want to ease one value, I’d start with **staging heading**, from **5° to 6°**, and measure the effect. One logged rejection still had about **2 cm lateral error** but **5.9° heading error** after correction. I’d keep the **5 cm lateral gate** for now. A previous run passed it at **4.97 cm off-center** and still triggered the near-dock guard. Widening `docking_threshold` would also widen the guard’s allowed lateral error and the wrapper’s alignment radius, so it affects three decisions at once.
 

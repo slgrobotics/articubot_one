@@ -51,7 +51,7 @@ That means you can add or change what Seggy does at each stop by updating the ta
 
 ## The Four Rooms world
 
-[Four Rooms](assets/worlds/four_rooms.sdf) is a Gazebo practice site with four furnished rooms and an outdoor yard along the south and west sides. The wall colors are visual landmarks for the four compass directions. The coordinates below are in the Gazebo world frame.
+[Four Rooms](https://github.com/slgrobotics/articubot_one/blob/lyrical/assets/worlds/four_rooms.sdf) is a Gazebo practice site with four furnished rooms and an outdoor yard along the south and west sides. The wall colors are visual landmarks for the four compass directions. The coordinates below are in the Gazebo world frame.
 
 | Wall | Color | Landmark |
 | --- | --- | --- |
@@ -105,9 +105,9 @@ colcon build
 
 ## Start Seggy with the saved map
 
-Pass `robot_world:=four_rooms` to select [Four Rooms](assets/worlds/four_rooms.sdf) in Gazebo.
+Pass `robot_world:=four_rooms` to select [Four Rooms](https://github.com/slgrobotics/articubot_one/blob/lyrical/assets/worlds/four_rooms.sdf) in Gazebo.
 
-For automatic charging in Four Rooms, start Seggy with the [Four Rooms docking catalogue](robots/seggy/config/docking_four_rooms_sim.yaml).
+For automatic charging in Four Rooms, start Seggy with the [Four Rooms docking catalogue](https://github.com/slgrobotics/articubot_one/blob/lyrical/robots/seggy/config/docking_four_rooms_sim.yaml).
 It uses the bays in this world.
 
 From a terminal with `~/robot_ws/install/setup.bash` sourced:
@@ -194,7 +194,7 @@ ros2 topic echo /navigate_to_pose/_action/feedback --field feedback.distance_rem
 
 ## Sim Patrol points
 
-The [Seggy patrol tree](robots/seggy/behavior_trees/seggy_four_rooms_patrol_bt.xml) keeps the six points in the order selected in RViz. The table rounds the coordinates to three decimals. The XML stores the full values.
+The [Seggy patrol tree](https://github.com/slgrobotics/articubot_one/blob/lyrical/robots/seggy/behavior_trees/seggy_four_rooms_patrol_bt.xml) keeps the six points in the order selected in RViz. The table rounds the coordinates to three decimals. The XML stores the full values.
 
 | Stop | X (m) | Y (m) |
 | ---: | ---: | ---: |
@@ -212,7 +212,7 @@ The current `NavigateToRoom` action sets yaw to zero. Use **Navigate Through Pos
 Gazebo world coordinates and ROS map coordinates have different origins. The green circles are 0.5 m diameter and use the measured map-to-world alignment.
 If you regenerate the map, verify the route in the new frame before reusing the XML or moving the circles.
 
-The simulation profile also loads [patrol_four_rooms_sim.tasks.yaml](robots/seggy/config/patrol_four_rooms_sim.tasks.yaml). After a successful arrival, the commander runs the stop's configured executables in YAML list order. Each executable receives the task YAML path, stop key, and one-based task index. It forwards each supported JSON event's `log` text to `/bt_log` as `RunPatrolTask:` messages.
+The simulation profile also loads [patrol_four_rooms_sim.tasks.yaml](https://github.com/slgrobotics/articubot_one/blob/lyrical/robots/seggy/config/patrol_four_rooms_sim.tasks.yaml). After a successful arrival, the commander runs the stop's configured executables in YAML list order. Each executable receives the task YAML path, stop key, and one-based task index. It forwards each supported JSON event's `log` text to `/bt_log` as `RunPatrolTask:` messages.
 
 The task's process exit status determines the outcome. An ordinary task failure skips the rest of that stop’s list and advances the patrol to the next stop. A low-battery interruption sends SIGTERM and waits for the task to exit before docking. Motion tasks must stop cleanly before returning and use exit code 3 if they cannot confirm a stop. An unconfirmed stop holds the commander for inspection.
 
@@ -223,15 +223,15 @@ tasks for local operations such as rotation and sensor reads.
 
 ## Scripts at patrol stops
 
-The [Four Rooms task YAML](robots/seggy/config/patrol_four_rooms_sim.tasks.yaml)
+The [Four Rooms task YAML](https://github.com/slgrobotics/articubot_one/blob/lyrical/robots/seggy/config/patrol_four_rooms_sim.tasks.yaml)
 configures these executables. Each entry has a `name`, an `executable` in the
 form `articubot_one patrol_*_at_stop.py`, and the settings for that script.
 
 | Script | What it does | Main settings |
 | --- | --- | --- |
-| [`patrol_rotate_at_stop.py`](scripts/patrol_rotate_at_stop.py) | Turns Seggy in place and measures progress with wheel odometry. Positive angles turn left. | `angle_deg`, `angular_speed_rad_s`, `timeout_s`, `use_sim_time` |
-| [`patrol_wait_at_stop.py`](scripts/patrol_wait_at_stop.py) | Waits without commanding motion, using elapsed real time. | `duration_s` |
-| [`patrol_say_at_stop.py`](scripts/patrol_say_at_stop.py) | Speaks a message on the machine running Patrol Commander. It requires `espeak-ng` and a working audio output on that machine. | `text`, `voice`, `words_per_minute`, `pitch`, `amplitude`, `audio_device`, `timeout_s` |
+| [`patrol_rotate_at_stop.py`](https://github.com/slgrobotics/articubot_one/blob/lyrical/scripts/patrol_rotate_at_stop.py) | Turns Seggy in place and measures progress with wheel odometry. Positive angles turn left. | `angle_deg`, `angular_speed_rad_s`, `timeout_s`, `use_sim_time` |
+| [`patrol_wait_at_stop.py`](https://github.com/slgrobotics/articubot_one/blob/lyrical/scripts/patrol_wait_at_stop.py) | Waits without commanding motion, using elapsed real time. | `duration_s` |
+| [`patrol_say_at_stop.py`](https://github.com/slgrobotics/articubot_one/blob/lyrical/scripts/patrol_say_at_stop.py) | Speaks a message on the machine running Patrol Commander. It requires `espeak-ng` and a working audio output on that machine. | `text`, `voice`, `words_per_minute`, `pitch`, `amplitude`, `audio_device`, `timeout_s` |
 
 The scripts emit JSON start, progress, and finish messages. The commander
 forwards their `log` field to `/bt_log` as `RunPatrolTask:` messages.
@@ -250,8 +250,8 @@ ros2 run map_orientation_saver map_saver_with_orientation \
   --params-file "$(ros2 pkg prefix --share map_orientation_saver)/config/map_saver_params.yaml"
 ```
 
-The saved [map YAML](assets/maps/four_rooms.yaml) references the occupancy image at 5 cm per pixel. AMCL loads those two files.
-The [orientation sidecar](assets/maps/four_rooms.orientation.yaml) records the map's heading estimate.
+The saved [map YAML](https://github.com/slgrobotics/articubot_one/blob/lyrical/assets/maps/four_rooms.yaml) references the occupancy image at 5 cm per pixel. AMCL loads those two files.
+The [orientation sidecar](https://github.com/slgrobotics/articubot_one/blob/lyrical/assets/maps/four_rooms.orientation.yaml) records the map's heading estimate.
 The `four_rooms_serialized.data` and `four_rooms_serialized.posegraph` files support resuming SLAM Toolbox mapping.
 [Map orientation guide](docs/map_orientation.md)
 
@@ -317,7 +317,7 @@ and artificially reduced [charging_time](https://github.com/slgrobotics/articubo
 
 ## Run the office patrol on the real robot
 
-The [office patrol tree](robots/seggy/behavior_trees/seggy_office_patrol_bt.xml) uses three stops recorded on the physical Seggy. 
+The [office patrol tree](https://github.com/slgrobotics/articubot_one/blob/lyrical/robots/seggy/behavior_trees/seggy_office_patrol_bt.xml) uses three stops recorded on the physical Seggy.
 Use the saved office map from that run.
 The commands below assume the map and workspace are in the same account as the terminal running them.
 
@@ -358,7 +358,7 @@ ros2 run turtlebot3_autonomous_patrol patrol_commander --ros-args \
 These poses were recorded while Seggy was stationary using `ros2 run tf2_ros tf2_echo map base_footprint`. 
 The XML keeps the measured headings in comments.
 The current `NavigateToRoom` action sends yaw zero, so Seggy faces the positive X direction of the map at each stop.
-The [office simulation world](assets/worlds/seggy_office.sdf) marks the same stops with green floor circles.
+The [office simulation world](https://github.com/slgrobotics/articubot_one/blob/lyrical/assets/worlds/seggy_office.sdf) marks the same stops with green floor circles.
 
 This is how the office patrol stops are shown on the digital model of the office ([assets/worlds/seggy_office.sdf](https://github.com/slgrobotics/articubot_one/blob/lyrical/assets/worlds/seggy_office.sdf)):
 
@@ -381,7 +381,7 @@ In testing, Seggy completed numerous six-point laps with very few Nav2 failures.
 
 - **Camera inspection.** Connect Seggy's simulated RGB-D stream to a detector, transform detections into `map`, and plan reachable inspection poses beside objects on the tables. Track inspected objects so a repeated detection does not keep interrupting the route.
 - **Recovery.** Use Seggy's Nav2 recovery actions or route recovery commands through its stamped velocity and collision-monitor path.
-- **Battery and docking.** The overnight Four Rooms run verified docking, charging, and undocking in simulation. Improve trapezoid alignment reliability and verify a full cycle on hardware. Check that the active dock catalogue matches the map. [Seggy docking configuration](robots/seggy/config/docking_sim.yaml)
+- **Battery and docking.** The overnight Four Rooms run verified docking, charging, and undocking in simulation. Improve trapezoid alignment reliability and verify a full cycle on hardware. Check that the active dock catalogue matches the map. [Seggy docking configuration](https://github.com/slgrobotics/articubot_one/blob/lyrical/robots/seggy/config/docking_sim.yaml)
 
 -----------------------
 
