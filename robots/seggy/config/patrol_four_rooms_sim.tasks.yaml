@@ -10,6 +10,15 @@
 
 stops:
   southwest_room:
+    - name: "Starting patrol"
+      executable: "articubot_one patrol_say_at_stop.py"  # using espeak-ng
+      text: "Seggy here - starting patrol in the southwest room."
+      voice: en-us
+      words_per_minute: 160
+      pitch: 50
+      amplitude: 100
+      timeout_s: 30
+
     - name: "Rotate left two turns"
       executable: "articubot_one patrol_rotate_at_stop.py"  # see scripts/patrol_rotate_at_stop.py
       angle_deg: 720.0            # Positive turns left. Negative turns right.
