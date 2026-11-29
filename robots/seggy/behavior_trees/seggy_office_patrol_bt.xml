@@ -25,7 +25,7 @@
         <CheckBattery/>
         <ChargeBattery/>
       </Fallback>
-      <Sequence name="Patrol">
+      <PatrolRoute name="Patrol" stops="office_stop_1 office_stop_2 office_stop_3">
 
         <!-- Office patrol point 1 in map frame. Recorded yaw 1.630 rad. -->
         <ForceSuccess>
@@ -84,11 +84,14 @@
           </RetryUntilSuccessful>
         </ForceSuccess>
 
-      </Sequence>
+      </PatrolRoute>
     </ReactiveSequence>
   </BehaviorTree>
 
   <TreeNodesModel>
+    <Control ID="PatrolRoute">
+      <input_port name="stops"/>
+    </Control>
     <Condition ID="CheckBattery"/>
     <Condition ID="DetectObject">
       <input_port name="target"/>

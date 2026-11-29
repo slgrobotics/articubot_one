@@ -13,6 +13,7 @@ Back to [Main Project Home](https://github.com/slgrobotics/articubot_one/wiki)
 - [Build the patrol package](#build-the-patrol-package)
 - [Start Seggy with the saved map](#start-seggy-with-the-saved-map)
 - [Start and monitor the patrol](#start-and-monitor-the-patrol)
+  - [Restart patrol at a stop](#restart-patrol-at-a-stop)
 - [Sim Patrol points](#sim-patrol-points)
 - [Scripts at patrol stops](#scripts-at-patrol-stops)
   - [Speech and audio backends](#speech-and-audio-backends)
@@ -193,6 +194,29 @@ For live distance remaining on the current leg:
 ```bash
 ros2 topic echo /navigate_to_pose/_action/feedback --field feedback.distance_remaining
 ```
+
+### Restart patrol at a stop
+
+A ROS 2 node can send a `turtlebot3_autonomous_patrol/action/RestartPatrol`
+goal to `/patrol/restart_at_stop`. To try it from a sourced terminal:
+
+```bash
+ros2 action send_goal /patrol/restart_at_stop \
+  turtlebot3_autonomous_patrol/action/RestartPatrol \
+  "{stop_id: northeast_room}" --feedback
+```
+
+Use the stop ID from the patrol tree. In Four Rooms the IDs are
+`southwest_room`, `northwest_room`, `northeast_room`, `southeast_room`,
+`south_yard`, and `west_yard`. After taking the requested stop, Seggy
+continues in route order. The action succeeds when Nav2 accepts the new
+patrol goal. Arrival and stop tasks are reported as usual on `/bt_log`.
+
+The commander interrupts a running patrol task, including a long wait,
+or cancels the current patrol navigation goal before sending the new goal.
+While charging takes priority, the request waits for the patrol route to
+become available. The commander accepts one restart request at a time.
+A queued request can be canceled before the handoff begins.
 
 ## Sim Patrol points
 

@@ -23,7 +23,7 @@
         <CheckBattery/>
         <ChargeBattery/>
       </Fallback>
-      <Sequence name="Patrol">
+      <PatrolRoute name="Patrol" stops="southwest_room northwest_room northeast_room southeast_room south_yard west_yard">
 
         <!-- Patrol point 1 in the four_rooms map -->
         <ForceSuccess>
@@ -169,11 +169,14 @@
           </RetryUntilSuccessful>
         </ForceSuccess>
 
-      </Sequence>
+      </PatrolRoute>
     </ReactiveSequence>
   </BehaviorTree>
 
   <TreeNodesModel>
+    <Control ID="PatrolRoute">
+      <input_port name="stops"/>
+    </Control>
     <Condition ID="CheckBattery"/>
     <Condition ID="DetectObject">
       <input_port name="target"/>
