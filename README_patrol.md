@@ -430,8 +430,11 @@ action name in `arm_action` and its interface type in `arm_action_type`
 using `package/action/ActionName`. The task sends `operation: stow` by
 default. Set `operation_field` if the action uses a goal string field other
 than `operation`. The action server owns how the arm folds and reports when
-it is safe to travel. Preparation failures hold patrol and appear on
-`/bt_log`. [Preparation script](https://github.com/slgrobotics/articubot_one/blob/lyrical/scripts/patrol_prepare_for_nav2.py)
+the stow operation completed. If the controller rejects or fails the stow,
+or confirmation never arrives, patrol preparation logs a warning on
+`/bt_log` and the route continues. This applies to mock and real arm
+controllers. A motion goal can therefore start without a confirmed fold.
+An on-demand `stow_arm` call still reports the actual failure to its caller. [Preparation script](https://github.com/slgrobotics/articubot_one/blob/lyrical/scripts/patrol_prepare_for_nav2.py)
 
 To test the real preparation path without an arm, start the mock action
 server from a second terminal with the rebuilt workspace sourced:
@@ -449,6 +452,9 @@ arm_action_type: turtlebot3_autonomous_patrol/action/MockArmOperation
 operation: stow
 timeout_s: 20
 ```
+
+The Four Rooms profile gives the mock 15 seconds to respond. After a
+timeout, the script also allows up to 2.5 seconds for action cleanup.
 
 The mock publishes no motion commands. Use `--outcome abort` to report a
 failed stow, `--outcome reject` to reject the goal, or a duration longer

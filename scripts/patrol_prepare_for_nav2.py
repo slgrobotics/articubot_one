@@ -8,14 +8,17 @@ Real mode requires arm_action and arm_action_type for a ROS 2 named-operation
 action. The script sets operation_field (default: operation) to operation
 (default: stow) and waits for the controller to report successful completion.
 The arm action server owns the fold trajectory and its safety checks.
+During patrol preparation, a failed or unconfirmed stow is logged as a warning
+and travel can proceed. Other invocations report the stow result directly.
 
 With the ROS workspace sourced, run this from a stationary robot:
 
     ros2 run articubot_one patrol_prepare_for_nav2.py /path/to/tasks.yaml prepare_for_nav2 1
 
 The one-based task index defaults to 1. Stdout contains patrol JSON events.
-Exit 0 confirms preparation, 1 reports an operation failure, 2 reports invalid
-configuration, 3 reports an unconfirmed arm stop, and 130 confirms cancellation.
+Exit 0 releases patrol preparation or confirms a successful on-demand stow.
+Exit 1 reports an on-demand operation failure, 2 reports invalid configuration,
+3 reports an unconfirmed arm stop on demand, and 130 reports cancellation.
 
 Export the MCP capability YAML without running the task:
 
@@ -243,11 +246,22 @@ def main():
                 settings, started + settings['timeout_s'], lambda: canceled, progress)
         except (ImportError, AttributeError, ValueError) as exc:
             code, error, message = 2, 'invalid_arm_interface', str(exc)
+    stow_confirmed = code == 0 and not settings['stub']
+    warning = None
+    if args.stop == 'prepare_for_nav2' and code in (1, 3):
+        warning = error
+        if canceled:
+            code, error = 130, 'canceled'
+            message = f'Stow interrupted ({message})'
+        else:
+            code, error = 0, None
+            message = f'WARNING: Continuing without stow confirmation ({message})'
     if code == 0:
-        progress(message, 100)
+        progress(message, None if warning else 100)
     emit('patrol_task_finish', args.stop, name, f'{timestamp()} {name} — {message}',
          elapsed_s=round(time.monotonic() - started, 3), exit_code=code, error_code=error,
-         error_message=message if error else None)
+         error_message=message if error else None, warning_code=warning,
+         stow_confirmed=stow_confirmed)
     return code
 
 

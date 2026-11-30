@@ -25,6 +25,7 @@ stops:
       stub: false
       arm_action: /mock_arm/execute_named_operation
       arm_action_type: turtlebot3_autonomous_patrol/action/MockArmOperation
+      timeout_s: 15  # arm folded or not - the patrol will continue after this timeout
       operation: stow
 
       enforce_monitoring_timeout: true
