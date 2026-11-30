@@ -16,6 +16,13 @@ With the ROS workspace sourced, run this from a stationary robot:
 The one-based task index defaults to 1. Stdout contains patrol JSON events.
 Exit 0 confirms preparation, 1 reports an operation failure, 2 reports invalid
 configuration, 3 reports an unconfirmed arm stop, and 130 confirms cancellation.
+
+Export the MCP capability YAML without running the task:
+
+    python3 scripts/patrol_prepare_for_nav2.py --mcp-describe
+
+Run from the repository root. Describe mode needs no task YAML, stop, or ROS graph.
+It writes one YAML document to stdout.
 """
 
 import argparse
@@ -28,6 +35,27 @@ import sys
 import time
 
 import yaml
+
+
+MCP_DESCRIPTION = """\
+mcp:
+  - tool: stow_arm
+    description: Run the configured arm stow operation and wait for confirmation.
+    required: [arm_action, arm_action_type]
+    parameters:
+      stub: {type: boolean, value: false}
+      arm_action: {type: string, minLength: 1, description: ROS 2 named-operation action endpoint.}
+      arm_action_type: {type: string, minLength: 1, description: ROS 2 action interface in package/action/ActionName format.}
+      operation: {type: string, value: stow}
+      operation_field: {type: string, default: operation, description: Goal string field that receives the operation name.}
+      timeout_s: {type: number, exclusiveMinimum: 0, default: 20, description: Time limit for the stow operation in seconds.}
+
+  - tool: prepare_for_nav2_stub
+    description: Confirm preparation immediately in an armless test setup.
+    parameters:
+      stub: {type: boolean, value: true}
+      timeout_s: {type: number, exclusiveMinimum: 0, default: 20, description: Time limit in seconds.}
+"""
 
 
 def timestamp():
@@ -163,10 +191,19 @@ def stow(settings, deadline, interrupted, progress):
 def main():
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('tasks_file', type=Path)
-    parser.add_argument('stop')
+    parser.add_argument('--mcp-describe', action='store_true',
+                        help='Print the MCP capability YAML and exit')
+    parser.add_argument('tasks_file', nargs='?', type=Path)
+    parser.add_argument('stop', nargs='?')
     parser.add_argument('task_index', nargs='?', type=int, default=1)
     args = parser.parse_args()
+    if args.mcp_describe:
+        if args.tasks_file is not None:
+            parser.error('--mcp-describe must be used by itself')
+        print(MCP_DESCRIPTION, end='')
+        return 0
+    if args.tasks_file is None or args.stop is None:
+        parser.error('tasks_file and stop are required unless using --mcp-describe')
     cli_log = (f'CLI arguments: tasks_file={str(args.tasks_file)!r}, stop={args.stop!r}, '
                f'task_index={args.task_index}')
     try:

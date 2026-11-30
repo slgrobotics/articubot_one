@@ -12,6 +12,13 @@ to 1. The task uses elapsed real time and sends no motion commands. Expect
 JSON start, progress, and finish records with human-readable log fields.
 The script exits with 0 after the wait, 2 for invalid configuration, or
 130 if canceled. Running it standalone requires no robot or simulator.
+
+Export the MCP capability YAML without running the task:
+
+    python3 scripts/patrol_wait_at_stop.py --mcp-describe
+
+Run from the repository root. Describe mode needs no task YAML, stop, or ROS graph.
+It writes one YAML document to stdout.
 """
 
 import argparse
@@ -24,6 +31,19 @@ import sys
 import time
 
 import yaml
+
+
+MCP_DESCRIPTION = """\
+mcp:
+  - tool: wait_at_stop
+    description: Wait for a configured duration using elapsed real time.
+    required: [duration_s]
+    parameters:
+      duration_s:
+        type: number
+        minimum: 0
+        description: Number of seconds to wait.
+"""
 
 
 def timestamp():
@@ -60,11 +80,20 @@ def interrupt(_signum, _frame):
 def main():
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('tasks_file', type=Path)
-    parser.add_argument('stop', help='Stop name under stops in the YAML')
+    parser.add_argument('--mcp-describe', action='store_true',
+                        help='Print the MCP capability YAML and exit')
+    parser.add_argument('tasks_file', nargs='?', type=Path)
+    parser.add_argument('stop', nargs='?', help='Stop name under stops in the YAML')
     parser.add_argument('task_index', nargs='?', type=int, default=1,
                         help='One-based task position at the stop (default: 1)')
     args = parser.parse_args()
+    if args.mcp_describe:
+        if args.tasks_file is not None:
+            parser.error('--mcp-describe must be used by itself')
+        print(MCP_DESCRIPTION, end='')
+        return 0
+    if args.tasks_file is None or args.stop is None:
+        parser.error('tasks_file and stop are required unless using --mcp-describe')
     cli_log = (f'CLI arguments: tasks_file={str(args.tasks_file)!r}, stop={args.stop!r}, '
                f'task_index={args.task_index}')
     try:

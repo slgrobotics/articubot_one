@@ -35,6 +35,7 @@ stops:
     #
     - name: "Starting patrol with eSpeak NG"
       executable: "articubot_one patrol_say_at_stop.py"
+      controls_motion: false
       backend: espeak-ng
       text: "Seggy here - speaking with Espeak-ng starting patrol in the southwest room."
       voice: en-us
@@ -47,6 +48,7 @@ stops:
 
     - name: "Announce the southwest room with Flite"
       executable: "articubot_one patrol_say_at_stop.py"
+      controls_motion: false
       backend: flite
       text: "This is Seggy speaking with Flite in the southwest room."
       voice: kal
@@ -56,6 +58,7 @@ stops:
 
     - name: "Announce the southwest room with Piper"
       executable: "articubot_one patrol_say_at_stop.py"
+      controls_motion: false
       backend: piper
       text: "This is Seggy speaking with Piper in the southwest room."
       piper_python: "~/piper-env/bin/python"
@@ -66,6 +69,7 @@ stops:
 
     - name: "Play the prerecorded test message"
       executable: "articubot_one patrol_say_at_stop.py"
+      controls_motion: false
       backend: aplay
       audio_file: "~/test.wav"
       audio_device: null
@@ -81,6 +85,7 @@ stops:
 
     - name: "Wait some time"
       executable: "articubot_one patrol_wait_at_stop.py"
+      controls_motion: false
       enforce_monitoring_timeout: false  # do not enforce the 5 minutes patrol commander timeout for longer waits
       duration_s: 120.0
       use_sim_time: true

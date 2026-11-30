@@ -241,7 +241,7 @@ If you regenerate the map, verify the route in the new frame before reusing the 
 
 The simulation profile also loads [patrol_four_rooms_sim.tasks.yaml](https://github.com/slgrobotics/articubot_one/blob/lyrical/robots/seggy/config/patrol_four_rooms_sim.tasks.yaml). After a successful arrival, the commander runs the stop's configured executables in YAML list order. Each executable receives the task YAML path, stop key, and one-based task index. It forwards each supported JSON event's `log` text to `/bt_log` as `RunPatrolTask:` messages.
 
-The task's process exit status determines the outcome. An ordinary task failure skips the rest of that stop’s list and advances the patrol to the next stop. A low-battery interruption sends SIGTERM and waits for the task to exit before docking. Motion tasks must stop cleanly before returning and use exit code 3 if they cannot confirm a stop. An unconfirmed stop holds the commander for inspection.
+The task's process exit status determines the outcome. An ordinary task failure skips the rest of that stop’s list and advances the patrol to the next stop. A low-battery interruption sends SIGTERM and waits for the task to exit before docking. Set `controls_motion: false` only for tasks such as speech and waits that cannot move the base or arm. Once such a task exits, patrol can continue even if it was terminated by a signal. Tasks default to `controls_motion: true`. Motion tasks must stop cleanly before returning and use exit code 3 if they cannot confirm a stop. An unconfirmed stop holds the commander for inspection.
 
 The commander monitors each task for up to five minutes by default. Set
 `enforce_monitoring_timeout: false` on a task that needs more time. A script’s own

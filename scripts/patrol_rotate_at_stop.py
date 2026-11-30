@@ -29,6 +29,13 @@ The finish event includes the exit code and, on failure, the error details.
 The script exits successfully after reaching
 the target angle and confirming that the robot has stopped. A timeout or
 missing feedback produces an error and a nonzero exit status.
+
+Export the MCP capability YAML without running the task:
+
+    python3 scripts/patrol_rotate_at_stop.py --mcp-describe
+
+Run from the repository root. Describe mode needs no task YAML, stop, or ROS graph.
+It writes one YAML document to stdout.
 """
 
 import argparse
@@ -41,14 +48,32 @@ import sys
 import time
 
 import yaml
-import rclpy
-from geometry_msgs.msg import TwistStamped
-from lifecycle_msgs.msg import State
-from lifecycle_msgs.srv import GetState
-from nav_msgs.msg import Odometry
-from rclpy.parameter import Parameter
-from rclpy.qos import qos_profile_sensor_data
-from rclpy.signals import SignalHandlerOptions
+
+
+MCP_DESCRIPTION = """\
+mcp:
+  - tool: rotate_in_place
+    description: Turn Seggy in place and measure the rotation with wheel odometry.
+    required: [angle_deg, angular_speed_rad_s, timeout_s]
+    parameters:
+      angle_deg:
+        type: number
+        description: Signed angle in degrees. Positive turns left and negative turns right.
+        not: {const: 0}
+      angular_speed_rad_s:
+        type: number
+        description: Requested angular speed in radians per second.
+        exclusiveMinimum: 0
+        maximum: 0.5
+      timeout_s:
+        type: number
+        description: Time limit in seconds. Must exceed the absolute angle in radians divided by angular speed.
+        exclusiveMinimum: 0
+      use_sim_time:
+        type: boolean
+        default: true
+        description: Use the ROS simulation clock.
+"""
 
 
 class StopUnconfirmed(RuntimeError):
@@ -112,6 +137,13 @@ def load_task(path, stop, task_index=1):
 
 
 def rotate(node, stop, task_name, angle, rate, timeout):
+    import rclpy
+    from geometry_msgs.msg import TwistStamped
+    from lifecycle_msgs.msg import State
+    from lifecycle_msgs.srv import GetState
+    from nav_msgs.msg import Odometry
+    from rclpy.qos import qos_profile_sensor_data
+
     target = abs(math.radians(angle))
     direction = math.copysign(1, angle)
     previous_yaw = None
@@ -207,11 +239,24 @@ def rotate(node, stop, task_name, angle, rate, timeout):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('tasks_file', type=Path)
-    parser.add_argument('stop', help='Stop name under stops in the YAML')
+    parser.add_argument('--mcp-describe', action='store_true',
+                        help='Print the MCP capability YAML and exit')
+    parser.add_argument('tasks_file', nargs='?', type=Path)
+    parser.add_argument('stop', nargs='?', help='Stop name under stops in the YAML')
     parser.add_argument('task_index', nargs='?', type=int, default=1,
                         help='One-based task position at the stop (default: 1)')
     args = parser.parse_args()
+    if args.mcp_describe:
+        if args.tasks_file is not None:
+            parser.error('--mcp-describe must be used by itself')
+        print(MCP_DESCRIPTION, end='')
+        return 0
+    if args.tasks_file is None or args.stop is None:
+        parser.error('tasks_file and stop are required unless using --mcp-describe')
+    import rclpy
+    from rclpy.parameter import Parameter
+    from rclpy.signals import SignalHandlerOptions
+
     cli_log = (f'CLI arguments: tasks_file={str(args.tasks_file)!r}, stop={args.stop!r}, '
                f'task_index={args.task_index}')
     try:

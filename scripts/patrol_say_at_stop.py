@@ -16,6 +16,13 @@ the audio device. Piper and Flite render temporary WAV files for aplay.
 Success means the playback command exits with code 0. Stdout contains only
 patrol JSON records. Exit codes 1, 2, and 130 indicate an audio task failure,
 invalid configuration, and cancellation, respectively.
+
+Export the MCP capability YAML without running the task:
+
+    python3 scripts/patrol_say_at_stop.py --mcp-describe
+
+Run from the repository root. Describe mode needs no task YAML, stop, or ROS graph.
+It writes one YAML document to stdout.
 """
 
 import argparse
@@ -30,6 +37,53 @@ import tempfile
 import time
 
 import yaml
+
+
+MCP_DESCRIPTION = """\
+mcp:
+  - tool: say_with_espeak_ng
+    description: Speak text using eSpeak NG on the Patrol Commander host.
+    required: [text]
+    parameters:
+      backend: {type: string, value: espeak-ng}
+      text: {type: string, minLength: 1, description: Text to speak.}
+      voice: {type: string, default: en-us, description: eSpeak NG voice.}
+      words_per_minute: {type: integer, minimum: 80, maximum: 450, default: 175}
+      pitch: {type: integer, minimum: 0, maximum: 99, default: 50}
+      amplitude: {type: integer, minimum: 0, maximum: 200, default: 100}
+      audio_device: {type: [string, "null"], default: null, description: Output device. Null uses the host default.}
+      timeout_s: {type: number, exclusiveMinimum: 0, default: 60, description: Maximum speech time in seconds.}
+
+  - tool: say_with_flite
+    description: Synthesize speech with Flite and play it through the host speaker.
+    required: [text]
+    parameters:
+      backend: {type: string, value: flite}
+      text: {type: string, minLength: 1, description: Text to speak.}
+      voice: {type: [string, "null"], default: null, description: Flite voice. Null uses the Flite default.}
+      audio_device: {type: [string, "null"], default: null, description: ALSA output device. Null uses the host default.}
+      timeout_s: {type: number, exclusiveMinimum: 0, default: 60, description: Maximum synthesis and playback time in seconds.}
+
+  - tool: say_with_piper
+    description: Synthesize speech with Piper and play it through the host speaker.
+    required: [text, piper_model]
+    parameters:
+      backend: {type: string, value: piper}
+      text: {type: string, minLength: 1, description: Text to speak.}
+      piper_python: {type: string, default: "~/piper-env/bin/python", description: Interpreter with Piper installed.}
+      piper_model: {type: string, minLength: 1, description: Path to the ONNX voice model.}
+      audio_device: {type: [string, "null"], default: null, description: ALSA output device. Null uses the host default.}
+      timeout_s: {type: number, exclusiveMinimum: 0, default: 60, description: Maximum synthesis and playback time in seconds.}
+
+  - tool: play_with_aplay
+    description: Play a prerecorded WAV through the host speaker.
+    required: [audio_file]
+    parameters:
+      backend: {type: string, value: aplay}
+      audio_file: {type: string, minLength: 1, description: Path to the WAV file.}
+      audio_device: {type: [string, "null"], default: null, description: ALSA output device. Null uses the host default.}
+      timeout_s: {type: number, exclusiveMinimum: 0, default: 60, description: Maximum playback time in seconds.}
+"""
 
 
 def timestamp():
@@ -207,11 +261,20 @@ def play_audio(settings, deadline, canceled, progress):
 def main():
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('tasks_file', type=Path)
-    parser.add_argument('stop', help='Stop name under stops in the YAML')
+    parser.add_argument('--mcp-describe', action='store_true',
+                        help='Print the MCP capability YAML and exit')
+    parser.add_argument('tasks_file', nargs='?', type=Path)
+    parser.add_argument('stop', nargs='?', help='Stop name under stops in the YAML')
     parser.add_argument('task_index', nargs='?', type=int, default=1,
                         help='One-based task position at the stop (default: 1)')
     args = parser.parse_args()
+    if args.mcp_describe:
+        if args.tasks_file is not None:
+            parser.error('--mcp-describe must be used by itself')
+        print(MCP_DESCRIPTION, end='')
+        return 0
+    if args.tasks_file is None or args.stop is None:
+        parser.error('tasks_file and stop are required unless using --mcp-describe')
     cli_log = (f'CLI arguments: tasks_file={str(args.tasks_file)!r}, stop={args.stop!r}, '
                f'task_index={args.task_index}')
     try:
