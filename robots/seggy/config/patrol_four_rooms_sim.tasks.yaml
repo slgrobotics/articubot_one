@@ -10,6 +10,9 @@
 
 stops:
   prepare_for_nav2:
+    #
+    # see https://github.com/slgrobotics/articubot_one/blob/lyrical/README_patrol.md#prepare-the-arm-for-travel
+    #
     - name: "Prepare arm for travel"
       executable: "articubot_one patrol_prepare_for_nav2.py"
 
@@ -27,6 +30,9 @@ stops:
       enforce_monitoring_timeout: true
 
   southwest_room:
+    #
+    # see https://github.com/slgrobotics/articubot_one/blob/lyrical/README_patrol.md#how-to-install-audio-backends
+    #
     - name: "Starting patrol with eSpeak NG"
       executable: "articubot_one patrol_say_at_stop.py"
       backend: espeak-ng
