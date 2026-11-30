@@ -259,6 +259,7 @@ form `articubot_one patrol_*_at_stop.py`, and the settings for that script.
 | [`patrol_rotate_at_stop.py`](https://github.com/slgrobotics/articubot_one/blob/lyrical/scripts/patrol_rotate_at_stop.py) | Turns Seggy in place and measures progress with wheel odometry. Positive angles turn left. | `angle_deg`, `angular_speed_rad_s`, `timeout_s`, `use_sim_time` |
 | [`patrol_wait_at_stop.py`](https://github.com/slgrobotics/articubot_one/blob/lyrical/scripts/patrol_wait_at_stop.py) | Waits without commanding motion, using elapsed real time. | `duration_s` |
 | [`patrol_say_at_stop.py`](https://github.com/slgrobotics/articubot_one/blob/lyrical/scripts/patrol_say_at_stop.py) | Speaks a message or plays a WAV on the machine running Patrol Commander. | `backend`, `audio_device`, `timeout_s`, plus the settings below |
+| [`patrol_prepare_for_nav2.py`](https://github.com/slgrobotics/articubot_one/blob/lyrical/scripts/patrol_prepare_for_nav2.py) | Runs before commander-owned base moves. It stows the arm or succeeds immediately in stub mode. | `stub`, `arm_action`, `arm_action_type`, `operation`, `operation_field`, `timeout_s`. See [Prepare the arm for travel](#prepare-the-arm-for-travel). |
 
 The scripts emit JSON start, progress, and finish messages. The commander
 forwards their `log` field to `/bt_log` as `RunPatrolTask:` messages.
