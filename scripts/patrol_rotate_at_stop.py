@@ -70,6 +70,7 @@ mcp:
         description: Time limit in seconds. Must exceed the absolute angle in radians divided by angular speed.
         exclusiveMinimum: 0
       use_sim_time:
+        from_task: true
         type: boolean
         default: true
         description: Use the ROS simulation clock.

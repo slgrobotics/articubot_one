@@ -37,6 +37,7 @@ MCP_DESCRIPTION = """\
 mcp:
   - tool: wait_at_stop
     description: Wait for a configured duration using elapsed real time.
+    controls_motion: false
     required: [duration_s]
     parameters:
       duration_s:

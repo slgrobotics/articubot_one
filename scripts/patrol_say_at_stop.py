@@ -43,6 +43,7 @@ MCP_DESCRIPTION = """\
 mcp:
   - tool: say_with_espeak_ng
     description: Speak text using eSpeak NG on the Patrol Commander host.
+    controls_motion: false
     required: [text]
     parameters:
       backend: {type: string, value: espeak-ng}
@@ -51,37 +52,40 @@ mcp:
       words_per_minute: {type: integer, minimum: 80, maximum: 450, default: 175}
       pitch: {type: integer, minimum: 0, maximum: 99, default: 50}
       amplitude: {type: integer, minimum: 0, maximum: 200, default: 100}
-      audio_device: {type: [string, "null"], default: null, description: Output device. Null uses the host default.}
+      audio_device: {from_task: true, type: [string, "null"], default: null, description: Output device. Null uses the host default.}
       timeout_s: {type: number, exclusiveMinimum: 0, default: 60, description: Maximum speech time in seconds.}
 
   - tool: say_with_flite
     description: Synthesize speech with Flite and play it through the host speaker.
+    controls_motion: false
     required: [text]
     parameters:
       backend: {type: string, value: flite}
       text: {type: string, minLength: 1, description: Text to speak.}
       voice: {type: [string, "null"], default: null, description: Flite voice. Null uses the Flite default.}
-      audio_device: {type: [string, "null"], default: null, description: ALSA output device. Null uses the host default.}
+      audio_device: {from_task: true, type: [string, "null"], default: null, description: ALSA output device. Null uses the host default.}
       timeout_s: {type: number, exclusiveMinimum: 0, default: 60, description: Maximum synthesis and playback time in seconds.}
 
   - tool: say_with_piper
     description: Synthesize speech with Piper and play it through the host speaker.
+    controls_motion: false
     required: [text, piper_model]
     parameters:
       backend: {type: string, value: piper}
       text: {type: string, minLength: 1, description: Text to speak.}
-      piper_python: {type: string, default: "~/piper-env/bin/python", description: Interpreter with Piper installed.}
-      piper_model: {type: string, minLength: 1, description: Path to the ONNX voice model.}
-      audio_device: {type: [string, "null"], default: null, description: ALSA output device. Null uses the host default.}
+      piper_python: {from_task: true, path: true, type: string, default: "~/piper-env/bin/python", description: Interpreter with Piper installed.}
+      piper_model: {from_task: true, path: true, type: string, minLength: 1, description: Path to the ONNX voice model.}
+      audio_device: {from_task: true, type: [string, "null"], default: null, description: ALSA output device. Null uses the host default.}
       timeout_s: {type: number, exclusiveMinimum: 0, default: 60, description: Maximum synthesis and playback time in seconds.}
 
   - tool: play_with_aplay
     description: Play a prerecorded WAV through the host speaker.
+    controls_motion: false
     required: [audio_file]
     parameters:
       backend: {type: string, value: aplay}
-      audio_file: {type: string, minLength: 1, description: Path to the WAV file.}
-      audio_device: {type: [string, "null"], default: null, description: ALSA output device. Null uses the host default.}
+      audio_file: {from_task: true, path: true, type: string, minLength: 1, description: Path to the WAV file.}
+      audio_device: {from_task: true, type: [string, "null"], default: null, description: ALSA output device. Null uses the host default.}
       timeout_s: {type: number, exclusiveMinimum: 0, default: 60, description: Maximum playback time in seconds.}
 """
 

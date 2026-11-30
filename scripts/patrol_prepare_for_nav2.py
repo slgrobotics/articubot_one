@@ -44,13 +44,14 @@ mcp:
     required: [arm_action, arm_action_type]
     parameters:
       stub: {type: boolean, value: false}
-      arm_action: {type: string, minLength: 1, description: ROS 2 named-operation action endpoint.}
-      arm_action_type: {type: string, minLength: 1, description: ROS 2 action interface in package/action/ActionName format.}
+      arm_action: {from_task: true, type: string, minLength: 1, description: ROS 2 named-operation action endpoint.}
+      arm_action_type: {from_task: true, type: string, minLength: 1, description: ROS 2 action interface in package/action/ActionName format.}
       operation: {type: string, value: stow}
-      operation_field: {type: string, default: operation, description: Goal string field that receives the operation name.}
+      operation_field: {from_task: true, type: string, default: operation, description: Goal string field that receives the operation name.}
       timeout_s: {type: number, exclusiveMinimum: 0, default: 20, description: Time limit for the stow operation in seconds.}
 
   - tool: prepare_for_nav2_stub
+    configured_only: true
     description: Confirm preparation immediately in an armless test setup.
     parameters:
       stub: {type: boolean, value: true}
