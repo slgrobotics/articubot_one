@@ -1,34 +1,29 @@
 #!/usr/bin/env python3
 """
-Stow the arm before a commander-owned move, or succeed in explicit stub mode.
+Run a named arm operation for a patrol stop, an MCP request, or travel preparation.
 
-Set executable to "articubot_one patrol_prepare_for_nav2.py" in the
-prepare_for_nav2 task entry. Set stub: true on a robot without an arm.
-Real mode requires arm_action and arm_action_type for a ROS 2 named-operation
-action. The script sets operation_field (default: operation) to operation
-(default: stow) and waits for the controller to report successful completion.
-The arm action server owns the fold trajectory and its safety checks.
-During patrol preparation, a failed or unconfirmed stow is logged as a warning
-and travel can proceed. Other invocations report the stow result directly.
+Set executable to "articubot_one patrol_arm_operation.py" in a task YAML.
+The script sends operation (default: stow) to the configured arm_action and
+arm_action_type via operation_field (default: operation). With the ROS
+workspace sourced, run:
 
-With the ROS workspace sourced, run this from a stationary robot:
+    ros2 run articubot_one patrol_arm_operation.py /path/to/tasks.yaml wave_hello 1
 
-    ros2 run articubot_one patrol_prepare_for_nav2.py /path/to/tasks.yaml prepare_for_nav2 1
-
+Use stow for the prepare_for_nav2 task. It logs an advisory failure and
+allows patrol to continue. Explicit stub mode skips the action for armless
+setups. Stop and MCP tasks report the operation's actual completion.
 The one-based task index defaults to 1. Stdout contains patrol JSON events.
-Exit 0 releases patrol preparation or confirms a successful on-demand stow.
-Exit 1 reports an on-demand operation failure, 2 reports invalid configuration,
-3 reports an unconfirmed arm stop on demand, and 130 reports cancellation.
+Exit codes 1, 2, 3, and 130 report a failed operation, invalid configuration,
+unconfirmed stop, and cancellation respectively.
 
-Export the MCP capability YAML without running the task:
+Export the MCP capability YAML from the repository root without running ROS:
 
-    python3 scripts/patrol_prepare_for_nav2.py --mcp-describe
+    python3 scripts/patrol_arm_operation.py --mcp-describe
 
-Run from the repository root. Describe mode needs no task YAML, stop, or ROS graph.
-It writes one YAML document to stdout.
 """
 
 import argparse
+from copy import deepcopy
 from datetime import datetime
 import json
 import math
@@ -60,6 +55,22 @@ mcp:
       stub: {type: boolean, value: true}
       timeout_s: {type: number, exclusiveMinimum: 0, default: 20, description: Time limit in seconds.}
 """
+
+
+def describe_tools():
+    document = yaml.safe_load(MCP_DESCRIPTION)
+    stow = document['mcp'][0]
+    for operation, description in (
+        ('wave_hello', 'Wave hello using the configured arm controller.'),
+        ('point_forward', 'Point forward using the configured arm controller.'),
+    ):
+        tool = deepcopy(stow)
+        tool['tool'] = operation
+        tool['description'] = description
+        tool['parameters']['operation']['value'] = operation
+        tool['parameters']['timeout_s']['description'] = 'Time limit for the arm operation in seconds.'
+        document['mcp'].insert(-1, tool)
+    print(yaml.safe_dump(document, sort_keys=False), end='')
 
 
 def timestamp():
@@ -103,6 +114,8 @@ def load_task(path, stop, index):
             not isinstance(value, str) or not value.strip() or '\x00' in value
         ):
             raise ValueError(f'{key} must be a nonempty string without NUL characters')
+    if stop == 'prepare_for_nav2' and not settings['stub'] and settings['operation'] != 'stow':
+        raise ValueError('prepare_for_nav2 requires operation: stow')
     return settings
 
 
@@ -115,7 +128,7 @@ def wait_for(executor, condition, deadline, interrupted):
     return not interrupted() and time.monotonic() < deadline
 
 
-def stow(settings, deadline, interrupted, progress):
+def run_operation(settings, deadline, interrupted, progress):
     import rclpy
     from action_msgs.msg import GoalStatus
     from rclpy.action import ActionClient
@@ -123,12 +136,13 @@ def stow(settings, deadline, interrupted, progress):
     from rclpy.signals import SignalHandlerOptions
     from rosidl_runtime_py.utilities import get_action
 
+    operation = settings['operation']
     action_type = get_action(settings['arm_action_type'])
     goal = action_type.Goal()
     field = settings['operation_field']
     if goal.get_fields_and_field_types().get(field) != 'string':
         raise ValueError(f'{field!r} must be a string field in the arm action goal')
-    setattr(goal, field, settings['operation'])
+    setattr(goal, field, operation)
 
     node = None
     executor = None
@@ -136,7 +150,7 @@ def stow(settings, deadline, interrupted, progress):
     result = None
     try:
         rclpy.init(args=[], signal_handler_options=SignalHandlerOptions.NO)
-        node = rclpy.create_node('patrol_prepare_for_nav2')
+        node = rclpy.create_node('patrol_arm_operation')
         executor = SingleThreadedExecutor()
         executor.add_node(node)
         client = ActionClient(node, action_type, settings['arm_action'])
@@ -156,10 +170,11 @@ def stow(settings, deadline, interrupted, progress):
                 completed = result.result()
                 if (completed.status == GoalStatus.STATUS_SUCCEEDED and
                         getattr(completed.result, 'success', True)):
-                    return 0, None, 'arm stow completed'
+                    return 0, None, f'arm {operation} completed'
                 if completed.status in (GoalStatus.STATUS_ABORTED, GoalStatus.STATUS_CANCELED,
                                         GoalStatus.STATUS_SUCCEEDED):
-                    return 1, 'stow_failed', f'arm operation failed (status {completed.status})'
+                    return 1, 'stow_failed' if operation == 'stow' else 'arm_operation_failed', (
+                        f'arm {operation} failed (status {completed.status})')
 
         progress('waiting for the arm operation to stop')
         cleanup_deadline = time.monotonic() + 2.5
@@ -179,7 +194,8 @@ def stow(settings, deadline, interrupted, progress):
             return 3, 'arm_stop_unconfirmed', 'arm goal response was not received'
         if interrupted():
             return 130, 'canceled', 'arm preparation canceled'
-        return 1, 'stow_timeout', 'arm operation did not complete before timeout'
+        return 1, 'stow_timeout' if operation == 'stow' else 'arm_operation_timeout', (
+            f'arm {operation} did not complete before timeout')
     except Exception as error:
         if response is not None:
             return 3, 'arm_stop_unconfirmed', f'arm operation state unknown: {error}'
@@ -204,7 +220,7 @@ def main():
     if args.mcp_describe:
         if args.tasks_file is not None:
             parser.error('--mcp-describe must be used by itself')
-        print(MCP_DESCRIPTION, end='')
+        describe_tools()
         return 0
     if args.tasks_file is None or args.stop is None:
         parser.error('tasks_file and stop are required unless using --mcp-describe')
@@ -242,11 +258,12 @@ def main():
         code, error, message = 0, None, 'Arm preparation skipped: stub mode enabled'
     else:
         try:
-            code, error, message = stow(
+            code, error, message = run_operation(
                 settings, started + settings['timeout_s'], lambda: canceled, progress)
         except (ImportError, AttributeError, ValueError) as exc:
             code, error, message = 2, 'invalid_arm_interface', str(exc)
-    stow_confirmed = code == 0 and not settings['stub']
+    confirmed = code == 0 and not settings['stub']
+    operation = settings.get('operation')
     warning = None
     if args.stop == 'prepare_for_nav2' and code in (1, 3):
         warning = error
@@ -261,7 +278,8 @@ def main():
     emit('patrol_task_finish', args.stop, name, f'{timestamp()} {name} — {message}',
          elapsed_s=round(time.monotonic() - started, 3), exit_code=code, error_code=error,
          error_message=message if error else None, warning_code=warning,
-         stow_confirmed=stow_confirmed)
+         operation=operation, operation_confirmed=confirmed,
+         stow_confirmed=confirmed and operation == 'stow')
     return code
 
 

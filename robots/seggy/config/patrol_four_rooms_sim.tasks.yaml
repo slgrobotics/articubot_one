@@ -9,26 +9,46 @@
 #
 
 stops:
+  # Required when "require_nav2_preparation" in robots/seggy/config/patrol_sim.yaml is enabled.
+  # Runs before commander submits a Nav2 goal, before recovery spins, docking, and undocking.
   prepare_for_nav2:
     #
     # see https://github.com/slgrobotics/articubot_one/blob/lyrical/README_patrol.md#prepare-the-arm-for-travel
     #
-    - name: "Prepare arm for travel"
-      executable: "articubot_one patrol_prepare_for_nav2.py"
+    - name: "Arm - stow for travel"
+      executable: "articubot_one patrol_arm_operation.py"
 
-      # Use stub mode for testing without a real or mock arm, the script will not try to execute the arm action.
-      #stub: true
-      #timeout_s: 20
-    
-      # run the mock arm:
+      # Set stub: true to skip the arm action in an armless setup.
+
+      # Start the mock arm with:
       #      ros2 run turtlebot3_autonomous_patrol patrol_mock_arm.py --duration-s 5
       stub: false
       arm_action: /mock_arm/execute_named_operation
       arm_action_type: turtlebot3_autonomous_patrol/action/MockArmOperation
-      timeout_s: 15  # arm folded or not - the patrol will continue after this timeout
+      # Stow has 15 seconds to complete, plus up to 2.5 seconds for timeout cleanup.
+      # A rejected, failed, or unconfirmed stow logs a warning and patrol continues.
+      timeout_s: 15
       operation: stow
 
       enforce_monitoring_timeout: true
+
+  # Optional off-route presets for standalone and MCP use. They do not run on the route when only appear here.
+  # MCP Server uses the first matching entry, so these presets take precedence over the room copies.
+  wave_hello:
+    - name: "Arm wave hello"
+      executable: "articubot_one patrol_arm_operation.py"
+      arm_action: /mock_arm/execute_named_operation
+      arm_action_type: turtlebot3_autonomous_patrol/action/MockArmOperation
+      operation: wave_hello
+      timeout_s: 15
+
+  point_forward:
+    - name: "Arm point forward"
+      executable: "articubot_one patrol_arm_operation.py"
+      arm_action: /mock_arm/execute_named_operation
+      arm_action_type: turtlebot3_autonomous_patrol/action/MockArmOperation
+      operation: point_forward
+      timeout_s: 15
 
   southwest_room:
     #
@@ -87,9 +107,9 @@ stops:
     - name: "Wait some time"
       executable: "articubot_one patrol_wait_at_stop.py"
       controls_motion: false
-      enforce_monitoring_timeout: false  # do not enforce the 5 minutes patrol commander timeout for longer waits
-      duration_s: 120.0
-      use_sim_time: true
+      enforce_monitoring_timeout: false  # Disable the five-minute Patrol Commander watchdog.
+      duration_s: 120.0  # The wait script measures elapsed wall time.
+      use_sim_time: true  # This setting has no effect on the wait script.
 
   northwest_room:
     - name: "Rotate right one turn"
@@ -106,6 +126,13 @@ stops:
       timeout_s: 90.0
       use_sim_time: true
 
+    - name: "Arm wave hello"
+      executable: "articubot_one patrol_arm_operation.py"
+      arm_action: /mock_arm/execute_named_operation
+      arm_action_type: turtlebot3_autonomous_patrol/action/MockArmOperation
+      operation: wave_hello
+      timeout_s: 15
+
   northeast_room:
     - name: "Rotate left one turn"
       executable: "articubot_one patrol_rotate_at_stop.py"
@@ -113,6 +140,13 @@ stops:
       angular_speed_rad_s: 0.30  # Requested angular velocity before smoothing and collision checks.
       timeout_s: 90.0
       use_sim_time: true
+
+    - name: "Arm point forward"
+      executable: "articubot_one patrol_arm_operation.py"
+      arm_action: /mock_arm/execute_named_operation
+      arm_action_type: turtlebot3_autonomous_patrol/action/MockArmOperation
+      operation: point_forward
+      timeout_s: 15
 
   southeast_room:
     - name: "Rotate right two turns"

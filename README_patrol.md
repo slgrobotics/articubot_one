@@ -259,7 +259,7 @@ form `articubot_one patrol_*_at_stop.py`, and the settings for that script.
 | [`patrol_rotate_at_stop.py`](https://github.com/slgrobotics/articubot_one/blob/lyrical/scripts/patrol_rotate_at_stop.py) | Turns Seggy in place and measures progress with wheel odometry. Positive angles turn left. | `angle_deg`, `angular_speed_rad_s`, `timeout_s`, `use_sim_time` |
 | [`patrol_wait_at_stop.py`](https://github.com/slgrobotics/articubot_one/blob/lyrical/scripts/patrol_wait_at_stop.py) | Waits without commanding motion, using elapsed real time. | `duration_s` |
 | [`patrol_say_at_stop.py`](https://github.com/slgrobotics/articubot_one/blob/lyrical/scripts/patrol_say_at_stop.py) | Speaks a message or plays a WAV on the machine running Patrol Commander. | `backend`, `audio_device`, `timeout_s`, plus the settings below |
-| [`patrol_prepare_for_nav2.py`](https://github.com/slgrobotics/articubot_one/blob/lyrical/scripts/patrol_prepare_for_nav2.py) | Runs before commander-owned base moves. It stows the arm or succeeds immediately in stub mode. | `stub`, `arm_action`, `arm_action_type`, `operation`, `operation_field`, `timeout_s`. See [Prepare the arm for travel](#prepare-the-arm-for-travel). |
+| [`patrol_arm_operation.py`](https://github.com/slgrobotics/articubot_one/blob/lyrical/scripts/patrol_arm_operation.py) | Runs a named arm operation at a stop, through MCP, or before commander-owned base moves. | `stub`, `arm_action`, `arm_action_type`, `operation`, `operation_field`, `timeout_s`. See [Prepare the arm for travel](#prepare-the-arm-for-travel). |
 
 The scripts emit JSON start, progress, and finish messages. The commander
 forwards their `log` field to `/bt_log` as `RunPatrolTask:` messages.
@@ -419,7 +419,7 @@ Use this stub for an armless setup without a mock action server:
 stops:
   prepare_for_nav2:
     - name: Prepare for travel without an arm
-      executable: articubot_one patrol_prepare_for_nav2.py
+      executable: articubot_one patrol_arm_operation.py
       stub: true
       timeout_s: 20
       enforce_monitoring_timeout: true
@@ -434,7 +434,7 @@ the stow operation completed. If the controller rejects or fails the stow,
 or confirmation never arrives, patrol preparation logs a warning on
 `/bt_log` and the route continues. This applies to mock and real arm
 controllers. A motion goal can therefore start without a confirmed fold.
-An on-demand `stow_arm` call still reports the actual failure to its caller. [Preparation script](https://github.com/slgrobotics/articubot_one/blob/lyrical/scripts/patrol_prepare_for_nav2.py)
+An on-demand `stow_arm` call still reports the actual failure to its caller. [Preparation script](https://github.com/slgrobotics/articubot_one/blob/lyrical/scripts/patrol_arm_operation.py)
 
 To test the real preparation path without an arm, start the mock action
 server from a second terminal with the rebuilt workspace sourced:
@@ -453,6 +453,13 @@ operation: stow
 timeout_s: 20
 ```
 
+The same executable runs other named operations. In Four Rooms, Seggy runs
+`wave_hello` at the northwest room and `point_forward` at the northeast room
+after the configured rotations. Those room entries also make both operations
+available as on-demand MCP tools.
+
+The mock accepts `stow`, `wave_hello`, and `point_forward`. Set the simulated
+durations with `--duration-s`, `--wave-duration-s`, and `--point-duration-s`.
 The Four Rooms profile gives the mock 15 seconds to respond. After a
 timeout, the script also allows up to 2.5 seconds for action cleanup.
 

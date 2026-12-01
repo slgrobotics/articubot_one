@@ -21,7 +21,7 @@ printf 'MCP YAML generator: scripts_dir=%s\n' "$scripts_dir" >&2
 
 # This list determines which scripts contribute tools to the catalogue.
 exposed_scripts=(
-    patrol_prepare_for_nav2.py
+    patrol_arm_operation.py
     patrol_rotate_at_stop.py
     patrol_say_at_stop.py
     patrol_wait_at_stop.py
