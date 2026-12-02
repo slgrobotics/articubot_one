@@ -1,4 +1,5 @@
-<!-- Dragger's Test Patrol World route. Recorded yaw is in patrol_test_world_sim.tasks.yaml. -->
+<!-- Dragger's Test Patrol World route. Yaw is in map-frame radians from +X.
+     Latitude and longitude are in decimal degrees from the recorded GPS fixes. -->
 <root BTCPP_format="4">
   <BehaviorTree ID="PatrolTree">
     <ReactiveSequence>
@@ -11,7 +12,8 @@
           <RetryUntilSuccessful num_attempts="2">
             <Fallback>
               <Sequence>
-                <NavigateToRoom x="1.390550" y="4.485440" label="Stop 1"/>
+                <NavigateToRoom x="1.390550" y="4.485440" label="Stop 1"
+                                yaw="1.470520" latitude="33.1998772955" longitude="-86.2997815670"/>
                 <ForceSuccess>
                   <RunPatrolTask stop="point_1"/>
                 </ForceSuccess>
@@ -27,7 +29,8 @@
           <RetryUntilSuccessful num_attempts="2">
             <Fallback>
               <Sequence>
-                <NavigateToRoom x="-8.460000" y="14.856800" label="Stop 2"/>
+                <NavigateToRoom x="-8.460000" y="14.856800" label="Stop 2"
+                                yaw="-1.579590" latitude="33.1999703088" longitude="-86.2998942600"/>
                 <ForceSuccess>
                   <RunPatrolTask stop="point_2"/>
                 </ForceSuccess>
@@ -43,7 +46,8 @@
           <RetryUntilSuccessful num_attempts="2">
             <Fallback>
               <Sequence>
-                <NavigateToRoom x="-8.392840" y="-7.734870" label="Stop 3"/>
+                <NavigateToRoom x="-8.392840" y="-7.734870" label="Stop 3"
+                                yaw="-0.852215" latitude="33.1997657154" longitude="-86.2998861289"/>
                 <ForceSuccess>
                   <RunPatrolTask stop="point_3"/>
                 </ForceSuccess>
@@ -59,7 +63,8 @@
           <RetryUntilSuccessful num_attempts="2">
             <Fallback>
               <Sequence>
-                <NavigateToRoom x="8.840420" y="0.094259" label="Stop 4"/>
+                <NavigateToRoom x="8.840420" y="0.094259" label="Stop 4"
+                                yaw="0.447780" latitude="33.1998378346" longitude="-86.2997029387"/>
                 <ForceSuccess>
                   <RunPatrolTask stop="point_4"/>
                 </ForceSuccess>

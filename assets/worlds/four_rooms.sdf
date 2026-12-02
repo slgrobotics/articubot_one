@@ -1409,6 +1409,23 @@
             <diffuse>0 1 0 1</diffuse>
           </material>
         </visual>
+        <visual name="point_1_heading">
+          <pose>0.628275 2.702289 0.005 0 0 -2.293070</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <polyline>
+              <height>0.002</height>
+              <point>0.20 0</point>
+              <point>-0.10 0.10</point>
+              <point>-0.10 -0.10</point>
+              <point>0.20 0</point>
+            </polyline>
+          </geometry>
+          <material>
+            <ambient>0 0 1 1</ambient>
+            <diffuse>0 0 1 1</diffuse>
+          </material>
+        </visual>
         <visual name="point_2">
           <pose>2.510551 5.785819 0.003 0 0 0</pose>
           <cast_shadows>false</cast_shadows>
@@ -1416,6 +1433,23 @@
           <material>
             <ambient>0 1 0 1</ambient>
             <diffuse>0 1 0 1</diffuse>
+          </material>
+        </visual>
+        <visual name="point_2_heading">
+          <pose>2.510551 5.785819 0.005 0 0 1.366303</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <polyline>
+              <height>0.002</height>
+              <point>0.20 0</point>
+              <point>-0.10 0.10</point>
+              <point>-0.10 -0.10</point>
+              <point>0.20 0</point>
+            </polyline>
+          </geometry>
+          <material>
+            <ambient>0 0 1 1</ambient>
+            <diffuse>0 0 1 1</diffuse>
           </material>
         </visual>
         <visual name="point_3">
@@ -1427,6 +1461,23 @@
             <diffuse>0 1 0 1</diffuse>
           </material>
         </visual>
+        <visual name="point_3_heading">
+          <pose>7.011052 6.958282 0.005 0 0 0.266609</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <polyline>
+              <height>0.002</height>
+              <point>0.20 0</point>
+              <point>-0.10 0.10</point>
+              <point>-0.10 -0.10</point>
+              <point>0.20 0</point>
+            </polyline>
+          </geometry>
+          <material>
+            <ambient>0 0 1 1</ambient>
+            <diffuse>0 0 1 1</diffuse>
+          </material>
+        </visual>
         <visual name="point_4">
           <pose>6.138499 1.643179 0.003 0 0 0</pose>
           <cast_shadows>false</cast_shadows>
@@ -1434,6 +1485,23 @@
           <material>
             <ambient>0 1 0 1</ambient>
             <diffuse>0 1 0 1</diffuse>
+          </material>
+        </visual>
+        <visual name="point_4_heading">
+          <pose>6.138499 1.643179 0.005 0 0 0.887319</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <polyline>
+              <height>0.002</height>
+              <point>0.20 0</point>
+              <point>-0.10 0.10</point>
+              <point>-0.10 -0.10</point>
+              <point>0.20 0</point>
+            </polyline>
+          </geometry>
+          <material>
+            <ambient>0 0 1 1</ambient>
+            <diffuse>0 0 1 1</diffuse>
           </material>
         </visual>
         <visual name="point_5">
@@ -1445,6 +1513,23 @@
             <diffuse>0 1 0 1</diffuse>
           </material>
         </visual>
+        <visual name="point_5_heading">
+          <pose>2.794839 -4.651623 0.005 0 0 0.194734</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <polyline>
+              <height>0.002</height>
+              <point>0.20 0</point>
+              <point>-0.10 0.10</point>
+              <point>-0.10 -0.10</point>
+              <point>0.20 0</point>
+            </polyline>
+          </geometry>
+          <material>
+            <ambient>0 0 1 1</ambient>
+            <diffuse>0 0 1 1</diffuse>
+          </material>
+        </visual>
         <visual name="point_6">
           <pose>-4.476039 3.528987 0.003 0 0 0</pose>
           <cast_shadows>false</cast_shadows>
@@ -1452,6 +1537,23 @@
           <material>
             <ambient>0 1 0 1</ambient>
             <diffuse>0 1 0 1</diffuse>
+          </material>
+        </visual>
+        <visual name="point_6_heading">
+          <pose>-4.476039 3.528987 0.005 0 0 0.141895</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <polyline>
+              <height>0.002</height>
+              <point>0.20 0</point>
+              <point>-0.10 0.10</point>
+              <point>-0.10 -0.10</point>
+              <point>0.20 0</point>
+            </polyline>
+          </geometry>
+          <material>
+            <ambient>0 0 1 1</ambient>
+            <diffuse>0 0 1 1</diffuse>
           </material>
         </visual>
       </link>

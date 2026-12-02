@@ -1,5 +1,4 @@
-# PACOM currently reads the stops mapping. Empty lists leave the stop available
-# for future actions.
+# Empty task lists leave each stop available for future actions.
 stops:
   point_1: []
   point_2: []
@@ -11,6 +10,7 @@ stops:
 # Map poses use the approximate (+0.05 m, +0.25 m) alignment of
 # assets/maps/dragger_patrol_world.yaml to the Gazebo world.
 # The behavior tree uses map_pose x and y unless nav_goal_xy is set.
+# Its yaw is map_pose yaw (radians). Latitude and longitude are GPS degrees.
 waypoints:
   point_1:
     world_pose: [1.340550, 4.235440, 1.470520]
