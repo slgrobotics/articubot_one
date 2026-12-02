@@ -1,0 +1,13 @@
+schema_version: 1
+map_file: dragger_patrol_world.yaml
+map_content_hash: 8debc4b08c942c78f7dc0fc598cd35238bed6095e1244f538c55892e4f39ad9d
+saved_at: '2026-12-02T19:08:16.857509+00:00'
+geometry:
+  resolution: 0.25
+  origin:
+  - -8.96
+  - -8.806
+  - 0
+orientation:
+  valid: false
+  reason: No fresh valid orientation estimate available at save request

@@ -1,0 +1,7 @@
+image: dragger_patrol_world.pgm
+mode: trinary
+resolution: 0.2500
+origin: [-8.960, -8.806, 0]
+negate: 0
+occupied_thresh: 0.65
+free_thresh: 0.196
