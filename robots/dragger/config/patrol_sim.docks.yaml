@@ -1,0 +1,11 @@
+# Dock IDs refer to the Test Patrol World catalogue. Paths are relative to ~/robot_ws.
+docks:
+  docking_catalogue: src/articubot_one/robots/dragger/config/docking_test_world_sim.yaml
+  docking_params_file: src/articubot_one/robots/dragger/config/docking_nav2_sim.yaml
+  simulate_dock_recharge: true
+  dock_selection_strategy: priority
+  dock_candidates:
+    - dock_id: sim_v_bay
+      max_dock_retries: 2
+    - dock_id: sim_trapezoid_bay
+      max_dock_retries: 2

@@ -1371,5 +1371,126 @@
       <specular>0 0 0 1</specular>
     </light>
 
+    <!-- Visual-only patrol stops. Each triangle points along the stop's local +X. -->
+    <model name="patrol_point_markers">
+      <static>true</static>
+      <link name="point_1">
+        <pose>1.340550 4.235440 0 0 0 1.470520</pose>
+        <visual name="stop">
+          <pose>0 0 0.003 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry><cylinder><radius>0.25</radius><length>0.002</length></cylinder></geometry>
+          <material>
+            <ambient>0 1 0 1</ambient>
+            <diffuse>0 1 0 1</diffuse>
+          </material>
+        </visual>
+        <visual name="heading">
+          <pose>0 0 0.005 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <polyline>
+              <height>0.002</height>
+              <point>0.20 0</point>
+              <point>-0.10 0.10</point>
+              <point>-0.10 -0.10</point>
+              <point>0.20 0</point>
+            </polyline>
+          </geometry>
+          <material>
+            <ambient>0 0 1 1</ambient>
+            <diffuse>0 0 1 1</diffuse>
+          </material>
+        </visual>
+      </link>
+      <link name="point_2">
+        <pose>-9.114840 14.606800 0 0 0 -1.579590</pose>
+        <visual name="stop">
+          <pose>0 0 0.003 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry><cylinder><radius>0.25</radius><length>0.002</length></cylinder></geometry>
+          <material>
+            <ambient>0 1 0 1</ambient>
+            <diffuse>0 1 0 1</diffuse>
+          </material>
+        </visual>
+        <visual name="heading">
+          <pose>0 0 0.005 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <polyline>
+              <height>0.002</height>
+              <point>0.20 0</point>
+              <point>-0.10 0.10</point>
+              <point>-0.10 -0.10</point>
+              <point>0.20 0</point>
+            </polyline>
+          </geometry>
+          <material>
+            <ambient>0 0 1 1</ambient>
+            <diffuse>0 0 1 1</diffuse>
+          </material>
+        </visual>
+      </link>
+      <link name="point_3">
+        <pose>-8.442840 -7.984870 0 0 0 -0.852215</pose>
+        <visual name="stop">
+          <pose>0 0 0.003 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry><cylinder><radius>0.25</radius><length>0.002</length></cylinder></geometry>
+          <material>
+            <ambient>0 1 0 1</ambient>
+            <diffuse>0 1 0 1</diffuse>
+          </material>
+        </visual>
+        <visual name="heading">
+          <pose>0 0 0.005 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <polyline>
+              <height>0.002</height>
+              <point>0.20 0</point>
+              <point>-0.10 0.10</point>
+              <point>-0.10 -0.10</point>
+              <point>0.20 0</point>
+            </polyline>
+          </geometry>
+          <material>
+            <ambient>0 0 1 1</ambient>
+            <diffuse>0 0 1 1</diffuse>
+          </material>
+        </visual>
+      </link>
+      <link name="point_4">
+        <pose>8.790420 -0.155741 0 0 0 0.447780</pose>
+        <visual name="stop">
+          <pose>0 0 0.003 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry><cylinder><radius>0.25</radius><length>0.002</length></cylinder></geometry>
+          <material>
+            <ambient>0 1 0 1</ambient>
+            <diffuse>0 1 0 1</diffuse>
+          </material>
+        </visual>
+        <visual name="heading">
+          <pose>0 0 0.005 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <polyline>
+              <height>0.002</height>
+              <point>0.20 0</point>
+              <point>-0.10 0.10</point>
+              <point>-0.10 -0.10</point>
+              <point>0.20 0</point>
+            </polyline>
+          </geometry>
+          <material>
+            <ambient>0 0 1 1</ambient>
+            <diffuse>0 0 1 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
   </world>
 </sdf>

@@ -1,0 +1,77 @@
+<!-- Dragger's Test Patrol World route. Recorded yaw is in patrol_test_world_sim.tasks.yaml. -->
+<root BTCPP_format="4">
+  <BehaviorTree ID="PatrolTree">
+    <ReactiveSequence>
+      <Fallback name="BatteryGate">
+        <CheckBattery/>
+        <ChargeBattery/>
+      </Fallback>
+      <PatrolRoute name="Patrol" stops="point_1 point_2 point_3 point_4">
+        <ForceSuccess>
+          <RetryUntilSuccessful num_attempts="2">
+            <Fallback>
+              <Sequence>
+                <NavigateToRoom x="1.390550" y="4.485440" label="Stop 1"/>
+                <ForceSuccess>
+                  <RunPatrolTask stop="point_1"/>
+                </ForceSuccess>
+              </Sequence>
+              <Sequence>
+                <RecoveryRotate/>
+                <WaitAndRetry/>
+              </Sequence>
+            </Fallback>
+          </RetryUntilSuccessful>
+        </ForceSuccess>
+        <ForceSuccess>
+          <RetryUntilSuccessful num_attempts="2">
+            <Fallback>
+              <Sequence>
+                <NavigateToRoom x="-8.460000" y="14.856800" label="Stop 2"/>
+                <ForceSuccess>
+                  <RunPatrolTask stop="point_2"/>
+                </ForceSuccess>
+              </Sequence>
+              <Sequence>
+                <RecoveryRotate/>
+                <WaitAndRetry/>
+              </Sequence>
+            </Fallback>
+          </RetryUntilSuccessful>
+        </ForceSuccess>
+        <ForceSuccess>
+          <RetryUntilSuccessful num_attempts="2">
+            <Fallback>
+              <Sequence>
+                <NavigateToRoom x="-8.392840" y="-7.734870" label="Stop 3"/>
+                <ForceSuccess>
+                  <RunPatrolTask stop="point_3"/>
+                </ForceSuccess>
+              </Sequence>
+              <Sequence>
+                <RecoveryRotate/>
+                <WaitAndRetry/>
+              </Sequence>
+            </Fallback>
+          </RetryUntilSuccessful>
+        </ForceSuccess>
+        <ForceSuccess>
+          <RetryUntilSuccessful num_attempts="2">
+            <Fallback>
+              <Sequence>
+                <NavigateToRoom x="8.840420" y="0.094259" label="Stop 4"/>
+                <ForceSuccess>
+                  <RunPatrolTask stop="point_4"/>
+                </ForceSuccess>
+              </Sequence>
+              <Sequence>
+                <RecoveryRotate/>
+                <WaitAndRetry/>
+              </Sequence>
+            </Fallback>
+          </RetryUntilSuccessful>
+        </ForceSuccess>
+      </PatrolRoute>
+    </ReactiveSequence>
+  </BehaviorTree>
+</root>

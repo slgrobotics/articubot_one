@@ -232,13 +232,19 @@ def generate_launch_description():
     # Navigation include - use generic navigation.launch.py
     # -------------------------------------------------------
 
+    docking_config_dir = PathJoinSubstitution([
+        FindPackageShare(package_name), 'robots', robot_model, 'config'
+    ])
     navigation_include = include_launch(
         package_name,
         ['launch', 'navigation.launch.py'],
         {
             'namespace': namespace,
             'use_sim_time': use_sim_time,
-            'robot_model': robot_model
+            'robot_model': robot_model,
+            'enable_docking': LaunchConfiguration('enable_docking'),
+            'docking_catalogue': LaunchConfiguration('docking_catalogue'),
+            'docking_params_file': LaunchConfiguration('docking_params_file'),
         }
     )
 
@@ -315,6 +321,17 @@ def generate_launch_description():
             default_value='',
             description='Top-level namespace for multi-robot deployment'
         ),
+
+        DeclareLaunchArgument(
+            'enable_docking', default_value='false', choices=['true', 'false'],
+            description='Enable named LiDAR docking; default files are for Test Patrol World simulation'
+        ),
+        DeclareLaunchArgument('docking_catalogue', default_value=PathJoinSubstitution([
+            docking_config_dir, 'docking_test_world_sim.yaml'
+        ])),
+        DeclareLaunchArgument('docking_params_file', default_value=PathJoinSubstitution([
+            docking_config_dir, 'docking_nav2_sim.yaml'
+        ])),
 
         DeclareLaunchArgument('use_map_orientation_estimator', default_value='true'),
         DeclareLaunchArgument('orientation_config_filepath', default_value=''),

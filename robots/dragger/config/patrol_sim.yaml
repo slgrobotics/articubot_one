@@ -1,0 +1,11 @@
+# From ~/robot_ws, run:
+# ros2 run turtlebot3_autonomous_patrol patrol_commander --ros-args --params-file src/articubot_one/robots/dragger/config/patrol_sim.yaml
+patrol_commander:
+  ros__parameters:
+    use_sim_time: true
+    low_battery_threshold: 0.88
+    full_battery_threshold: 0.89
+    bt_xml_path: src/articubot_one/robots/dragger/behavior_trees/dragger_test_world_patrol_bt.xml
+    patrol_tasks_file: src/articubot_one/robots/dragger/config/patrol_test_world_sim.tasks.yaml
+    require_nav2_preparation: false
+    patrol_docks_file: src/articubot_one/robots/dragger/config/patrol_sim.docks.yaml
