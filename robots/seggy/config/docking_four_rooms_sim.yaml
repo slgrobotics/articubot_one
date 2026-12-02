@@ -62,8 +62,8 @@ dock_detector:
           flare_angle_deg: 32.5
           parking_offset: 0.425
           max_line_gap: 0.3
-          dimension_tolerance: 0.05
-          max_corner_gap: 0.1
+          dimension_tolerance: 0.10
+          max_corner_gap: 0.18
           joint_refinement: true
       sim_v_bay:
         target_shape: v_shaped_bay
