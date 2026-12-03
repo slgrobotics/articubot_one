@@ -4,6 +4,7 @@
 
 - [Hardware settings](#hardware-settings)
 - [Related settings](#related-settings)
+- [GPS patrol with an empty map](#gps-patrol-with-an-empty-map)
 
 ----------------------------------------
 
@@ -48,6 +49,70 @@ xacro robots/dragger/description/robot.urdf.xacro sim_mode:=false \
 
 > The existing sonar no-return workaround remains in `description/ros2_control.xacro`
 > and is disabled by default. This extraction does not enable it.
+
+## GPS patrol with an empty map
+
+Dragger can patrol outdoor waypoints saved as latitude and longitude. In Test
+Patrol World, Map Server supplies an empty 600 × 600 cell map at 0.25 m per cell,
+covering 150 × 150 m. The GPS/EKF stack provides localization. Nav2 adds live
+LiDAR obstacles to its costmaps for route planning and obstacle avoidance.
+
+### Run in Test Patrol World
+
+From `~/robot_ws`, rebuild both packages so the installed workspace has the new
+Patrol Commander executable and RViz configuration.
+
+```bash
+colcon build --packages-select turtlebot3_autonomous_patrol articubot_one
+source install/setup.bash
+
+ros2 launch articubot_one dragger.launch.py \
+  use_sim_time:=true enable_docking:=true wifi_version:=off \
+  robot_world:=test_patrol_world \
+  docking_catalogue:="$HOME/robot_ws/src/articubot_one/robots/dragger/config/docking_test_world_sim.yaml"
+```
+
+Once the simulation and Nav2 are up, start Patrol Commander in a second terminal
+from `~/robot_ws`.
+
+```bash
+source install/setup.bash
+ros2 run turtlebot3_autonomous_patrol patrol_commander --ros-args \
+  --params-file src/articubot_one/robots/dragger/config/patrol_sim.yaml
+```
+
+The [simulation profile](config/patrol_sim.yaml) sets the startup parameter
+`ignore_local_xy: true`. Every patrol stop in the
+[behavior tree](behavior_trees/dragger_test_world_patrol_bt.xml) must then
+provide `latitude` and `longitude` in decimal degrees. Saved `x` and `y`
+are optional in this mode. At each stop attempt, Patrol Commander calls
+`/fromLL` and sends the returned position in the `map` frame to Nav2. If the
+GPS coordinates are missing or conversion fails, it reports the stop and
+sends no navigation goal for that attempt.
+
+The parameter defaults to `false`, which uses the saved map-frame `x` and
+`y`. Stop yaw is still specified in map-frame radians. Explicit map-frame
+goals and docking poses continue to use their configured map coordinates.
+
+### View the stops in RViz
+
+Dragger's [RViz configuration](../../config/main.rviz) includes a **Patrol
+Stops** display. To add it to an existing RViz session, use the `map` fixed
+frame and a **MarkerArray** display on `/patrol/stop_markers` with **Reliable**
+reliability and **Transient Local** durability. The markers use the same
+coordinate conversion as navigation. The commander waits five seconds after
+each complete marker sweep before starting the next one. A marker refresh
+does not change a goal already sent to Nav2.
+
+### Compare coordinates after a restart
+
+The computed XY depends on the current localization datum and map alignment.
+In one live patrol sample, the four computed positions stayed identical across
+10 marker updates over 44 seconds, while their distances from the saved XY
+ranged from 1.81 m to 6.12 m. Stop 1's computed position matched before and
+after a Patrol Commander restart in the same simulator. A separate simulator
+run placed that same point 1.31 m away in map coordinates. Use the markers to
+inspect the computed route after restarting the simulator or localization.
 
 
 ## Wi-Fi monitoring: V1 and V2
