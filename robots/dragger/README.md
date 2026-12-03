@@ -4,6 +4,7 @@
 
 - [Hardware settings](#hardware-settings)
 - [Related settings](#related-settings)
+- [Dragger using an empty map outdoors](#dragger-using-an-empty-map-outdoors)
 - [GPS patrol with an empty map](#gps-patrol-with-an-empty-map)
 
 ----------------------------------------
@@ -49,6 +50,33 @@ xacro robots/dragger/description/robot.urdf.xacro sim_mode:=false \
 
 > The existing sonar no-return workaround remains in `description/ros2_control.xacro`
 > and is disabled by default. This extraction does not enable it.
+
+## Dragger Using an Empty Map Outdoors
+
+Dragger is able to patrol outdoors using latitude and longitude waypoints while building a fresh occupancy map for navigation and obstacle avoidance as it runs.
+
+With standard GPS accuracy of roughly 2 meters, Dragger’s reported position can be offset enough to make alignment with a prebuilt map unreliable.
+
+Dragger uses **a static 150 × 150 m empty map with GPS-based localization**. Nav2 adds LiDAR obstacles to its costmaps. No AMCL, SLAM Toolbox or other localizers is needed, `map_server` does the job.
+
+Any node can convert latitude and longitude to *local* map coordinates using `/fromLL` (a service provided by `navsat_transform_node`).
+
+## Dragger configuration
+
+- The launch leaves `localizer_type` and `map` at their declared defaults. `localizer_type` resolves to `map_server`, which loads the empty raster when no map path is supplied.
+The raster is entirely free space, with 600 × 600 cells at 0.25 m per cell and an origin of `(-75, -75)`.
+[Dragger launch](/home/sergei/robot_ws/src/articubot_one/robots/dragger/launch/dragger.launch.py:359) · [Map Server launch](/home/sergei/robot_ws/src/outdoors_loc_nav/outdoors_loc_nav/launch/map_server.launch.py:45)
+- Nav2’s global costmap combines the static map with a LiDAR obstacle layer and inflation. The planner has `allow_unknown=true`.
+The empty raster gives it a fixed planning extent. [Dragger Nav2 config](/home/sergei/robot_ws/src/articubot_one/robots/dragger/config/nav2_params.yaml:313)
+- The outdoor launch selects SLAM Toolbox separately. Its configuration enables mapping and disables SLAM Toolbox’s transform publication.
+In that configuration the GPS EKF still supplies `map → odom`.
+[Outdoor localization launch](/home/sergei/robot_ws/src/outdoors_loc_nav/outdoors_loc_nav/launch/outdoors_loc.launch.py:89) · [SLAM Toolbox parameters](/home/sergei/robot_ws/src/outdoors_loc_nav/outdoors_loc_nav/params/slam_toolbox_params.yaml:48)
+
+### How navigation works
+
+Dragger starts with a **600 × 600 pixel empty map covering 150 × 150 meters**.
+The empty map gives Nav2 a free area in which it can plan.
+If that same area were marked unknown, Nav2 in this setup would decline to plan routes through it.
 
 ## GPS patrol with an empty map
 
