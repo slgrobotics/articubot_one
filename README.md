@@ -43,5 +43,5 @@ Localizer bringup starts the external `map_orientation_saver` IMU/TF estimator b
 (`use_map_orientation_estimator:=false` disables it). Use
 `ros2 run map_orientation_saver map_saver_with_orientation -f <map_name>` to save a
 Nav2 raster plus a hash-bound `.orientation.yaml` sidecar. See
-[map orientation configuration and saving](docs/map_orientation.md) for heading
+[map orientation configuration and saving](https://github.com/slgrobotics/articubot_one/blob/lyrical/docs/map_orientation.md) for heading
 calibration, namespace handling, quality checks, and unavailable-data behavior.

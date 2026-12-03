@@ -37,7 +37,7 @@ xacro robots/dragger/description/robot.urdf.xacro sim_mode:=false \
 ```
 
 > Rebuild and source the workspace after adding the packaged YAML. Hardware
-> settings are read during initialization; restart the hardware stack to apply changes.
+> settings are read during initialization. Restart the hardware stack to apply changes.
 
 ## Related settings
 
@@ -57,7 +57,7 @@ Dragger is able to patrol outdoors using latitude and longitude waypoints while 
 
 With standard GPS accuracy of roughly 2 meters, Dragger’s reported position can be offset enough to make alignment with a prebuilt map unreliable.
 
-Dragger uses **a static 150 × 150 m empty map with GPS-based localization**. Nav2 adds LiDAR obstacles to its costmaps. No AMCL, SLAM Toolbox or other localizers is needed, `map_server` does the job.
+Dragger uses **a static 150 × 150 m empty map with GPS-based localization**. Nav2 adds LiDAR obstacles to its costmaps. The launch selects `map_server` for this setup.
 
 Any node can convert latitude and longitude to *local* map coordinates using `/fromLL` (a service provided by `navsat_transform_node`).
 
@@ -65,23 +65,23 @@ Any node can convert latitude and longitude to *local* map coordinates using `/f
 
 - The launch leaves `localizer_type` and `map` at their declared defaults. `localizer_type` resolves to `map_server`, which loads the empty raster when no map path is supplied.
 The raster is entirely free space, with 600 × 600 cells at 0.25 m per cell and an origin of `(-75, -75)`.
-[Dragger launch](/home/sergei/robot_ws/src/articubot_one/robots/dragger/launch/dragger.launch.py:359) · [Map Server launch](/home/sergei/robot_ws/src/outdoors_loc_nav/outdoors_loc_nav/launch/map_server.launch.py:45)
+[Dragger launch](https://github.com/slgrobotics/articubot_one/blob/lyrical/robots/dragger/launch/dragger.launch.py#L359) · [Map Server launch](https://github.com/slgrobotics/outdoors_loc_nav/blob/lyrical/outdoors_loc_nav/launch/map_server.launch.py#L45)
 - Nav2’s global costmap combines the static map with a LiDAR obstacle layer and inflation. The planner has `allow_unknown=true`.
-The empty raster gives it a fixed planning extent. [Dragger Nav2 config](/home/sergei/robot_ws/src/articubot_one/robots/dragger/config/nav2_params.yaml:313)
+The empty raster gives it a fixed planning extent. [Dragger Nav2 config](https://github.com/slgrobotics/articubot_one/blob/lyrical/robots/dragger/config/nav2_params.yaml#L313)
 - The outdoor launch selects SLAM Toolbox separately. Its configuration enables mapping and disables SLAM Toolbox’s transform publication.
 In that configuration the GPS EKF still supplies `map → odom`.
-[Outdoor localization launch](/home/sergei/robot_ws/src/outdoors_loc_nav/outdoors_loc_nav/launch/outdoors_loc.launch.py:89) · [SLAM Toolbox parameters](/home/sergei/robot_ws/src/outdoors_loc_nav/outdoors_loc_nav/params/slam_toolbox_params.yaml:48)
+[Outdoor localization launch](https://github.com/slgrobotics/outdoors_loc_nav/blob/lyrical/outdoors_loc_nav/launch/outdoors_loc.launch.py#L89) · [SLAM Toolbox parameters](https://github.com/slgrobotics/outdoors_loc_nav/blob/lyrical/outdoors_loc_nav/params/slam_toolbox_params.yaml#L48)
 
 ### How navigation works
 
-Dragger starts with a **600 × 600 pixel empty map covering 150 × 150 meters**.
+Dragger starts with a **600 × 600-pixel empty map covering 150 × 150 meters**.
 The empty map gives Nav2 a free area in which it can plan.
 If that same area were marked unknown, Nav2 in this setup would decline to plan routes through it.
 
 ## GPS patrol with an empty map
 
 Dragger can patrol outdoor waypoints saved as latitude and longitude. In Test
-Patrol World, Map Server supplies an empty 600 × 600 cell map at 0.25 m per cell,
+Patrol World, Map Server supplies an empty 600 × 600-cell map at 0.25 m per cell,
 covering 150 × 150 m. The GPS/EKF stack provides localization. Nav2 adds live
 LiDAR obstacles to its costmaps for route planning and obstacle avoidance.
 
@@ -109,9 +109,9 @@ ros2 run turtlebot3_autonomous_patrol patrol_commander --ros-args \
   --params-file src/articubot_one/robots/dragger/config/patrol_sim.yaml
 ```
 
-The [simulation profile](config/patrol_sim.yaml) sets the startup parameter
+The [simulation profile](https://github.com/slgrobotics/articubot_one/blob/lyrical/robots/dragger/config/patrol_sim.yaml) sets the startup parameter
 `ignore_local_xy: true`. Every patrol stop in the
-[behavior tree](behavior_trees/dragger_test_world_patrol_bt.xml) must then
+[behavior tree](https://github.com/slgrobotics/articubot_one/blob/lyrical/robots/dragger/behavior_trees/dragger_test_world_patrol_bt.xml) must then
 provide `latitude` and `longitude` in decimal degrees. Saved `x` and `y`
 are optional in this mode. At each stop attempt, Patrol Commander calls
 `/fromLL` and sends the returned position in the `map` frame to Nav2. If the
@@ -124,10 +124,10 @@ goals and docking poses continue to use their configured map coordinates.
 
 ### View the stops in RViz
 
-Dragger's [RViz configuration](../../config/main.rviz) includes a **Patrol
-Stops** display. To add it to an existing RViz session, use the `map` fixed
-frame and a **MarkerArray** display on `/patrol/stop_markers` with **Reliable**
-reliability and **Transient Local** durability. The markers use the same
+Dragger's [RViz configuration](https://github.com/slgrobotics/articubot_one/blob/lyrical/config/main.rviz) includes a **Patrol
+Stops** display. To add it to an existing RViz session, set the fixed frame to
+`map` and add a **MarkerArray** display on `/patrol/stop_markers` with
+**Reliable** reliability and **Transient Local** durability. The markers use the same
 coordinate conversion as navigation. The commander waits five seconds after
 each complete marker sweep before starting the next one. A marker refresh
 does not change a goal already sent to Nav2.
@@ -146,7 +146,7 @@ inspect the computed route after restarting the simulator or localization.
 ## Wi-Fi monitoring: V1 and V2
 
 Dragger starts V2 Wi-Fi monitoring, visualization, overlay, browser viewer
-(port 8088), and stationary active surveys 40 seconds after bringup, on real
+(port 8088), and stationary active surveys 40 seconds after bringup on real
 hardware only. This mirrors Seggy's V2 setup, with GPS enabled for Dragger.
 Use the matching V1 or V2 build of `wifi_logger_visualizer`; the selection does
 not install or switch the package itself.
@@ -162,7 +162,7 @@ V1 uses `config/wifi_survey_config.yaml` and `wifi_data.db`. V2 uses
 launch directory). Set `wifi_interface` to Dragger's connected radio if more
 than one wireless adapter is present. GPS collection defaults to enabled on
 `/gps/filtered`, remapped into the robot namespace. A fresh map-to-base_link TF
-is still required. Missing/stale GPS does not stop passive V2 collection.
+is still required. Missing or stale GPS data does not stop passive V2 collection.
 
 V2 defaults to `outdoors_loc_nav/assets/maps/empty_map.yaml`: 600 x 600 cells,
 0.25 m resolution, centered at (-75, -75), covering 150 x 150 m. In map_server
