@@ -634,6 +634,18 @@ Visualization Manager:
         Reliability Policy: Best Effort
         Value: /waypoints
       Value: true
+    - Class: rviz_default_plugins/MarkerArray
+      Enabled: true
+      Name: Patrol Stops
+      Namespaces:
+        {}
+      Topic:
+        Depth: 1
+        Durability Policy: Transient Local
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Value: /patrol/stop_markers
+      Value: true
     - Alpha: 0.5
       Buffer Length: 1
       Class: rviz_default_plugins/Range
