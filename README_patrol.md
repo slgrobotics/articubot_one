@@ -51,6 +51,8 @@ The commander forwards progress and results to the `/bt_log` topic and can cance
 
 That means you can add or change what Seggy does at each stop by updating the task configuration and scripts, without changing Nav2 or the patrol commander.
 
+Patrol Commander also supports outdoor GPS patrol. With `ignore_local_xy: true`, it converts each stop's latitude and longitude into the current map frame before sending the goal to Nav2. In either coordinate mode, it publishes labeled stops for RViz on `/patrol/stop_markers`. Dragger SIM demonstrates GPS patrol with an empty map and live LiDAR obstacle avoidance. [Dragger SIM setup](https://github.com/slgrobotics/articubot_one/blob/lyrical/robots/dragger/README.md#gps-patrol-with-an-empty-map)
+
 > **Tip:** See [patrol_sim.yaml](https://github.com/slgrobotics/articubot_one/blob/lyrical/robots/seggy/config/patrol_sim.yaml) and other related files in that directory for configuration examples.
 
 ## The Four Rooms world
@@ -488,7 +490,7 @@ ros2 run map_orientation_saver map_saver_with_orientation \
 The saved [map YAML](https://github.com/slgrobotics/articubot_one/blob/lyrical/assets/maps/four_rooms.yaml) references the occupancy image at 5 cm per pixel. AMCL loads those two files.
 The [orientation sidecar](https://github.com/slgrobotics/articubot_one/blob/lyrical/assets/maps/four_rooms.orientation.yaml) records the map's heading estimate.
 The `four_rooms_serialized.data` and `four_rooms_serialized.posegraph` files support resuming SLAM Toolbox mapping.
-[Map orientation guide](docs/map_orientation.md)
+[Map orientation guide](https://github.com/slgrobotics/articubot_one/blob/lyrical/docs/map_orientation.md)
 
 ## Dock staging points
 
