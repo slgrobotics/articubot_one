@@ -5,7 +5,7 @@
 docks:
   docking_catalogue: src/articubot_one/robots/seggy/config/docking_four_rooms_sim.yaml
   docking_params_file: src/articubot_one/robots/seggy/config/docking_nav2_sim.yaml
-  simulate_dock_recharge: true
+  simulate_dock_recharge: true  # when "true", patrol commander calls sim charging action and battery fills up
   dock_selection_strategy: "random"  # "random", "priority" or "closest"
 
   dock_candidates:         # List order applies to the priority strategy.

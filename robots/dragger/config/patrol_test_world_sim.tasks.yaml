@@ -1,38 +1,46 @@
-# Empty task lists leave each stop available for future actions.
-stops:
-  point_1: []
-  point_2: []
-  point_3: []
-  point_4: []
+#
+# This file defines the patrol task for the Draggger robot in a simulated environment with four rooms.
+# Each stop can have a list of actions to perform, such as rotating in place.
+# See https://github.com/slgrobotics/articubot_one/blob/lyrical/README_patrol.md
+#
+# Patrol Commander uses it:
+#    cd ~/robot_ws
+#    ros2 run turtlebot3_autonomous_patrol patrol_commander --ros-args --params-file src/articubot_one/robots/dragger/config/patrol_sim.yaml
+#
 
-# Recorded reference poses. Each pose is [x, y, yaw]
-# in meters and radians, with yaw positive counterclockwise from +X.
-# Map poses use the approximate (+0.05 m, +0.25 m) alignment of
-# assets/maps/dragger_patrol_world.yaml to the Gazebo world.
-# The behavior tree stores x_map_frame_m and y_map_frame_m from map_pose
-# or nav_goal_xy for XY mode.
-# The behavior tree stores latitude, longitude, and both yaw settings in degrees.
-waypoints:
+stops:
   point_1:
-    world_pose: [1.340550, 4.235440, 1.470520]
-    map_pose: [1.390550, 4.485440, 1.470520]
-    latitude: 33.1998772955
-    longitude: -86.2997815670
+    #
+    # see https://github.com/slgrobotics/articubot_one/blob/lyrical/README_patrol.md#how-to-install-audio-backends
+    #
+    - name: "Announce the point 1 with Piper"
+      executable: "articubot_one patrol_say_at_stop.py"
+      controls_motion: false
+      backend: piper
+      text: "This is Dragger speaking with Piper at point 1."
+      piper_python: "~/piper-env/bin/python"
+      piper_model: "~/en_US-ryan-medium.onnx"
+      audio_device: null
+      timeout_s: 30
+      enforce_monitoring_timeout: true
+
   point_2:
-    world_pose: [-9.114840, 14.606800, -1.579590]
-    map_pose: [-9.064840, 14.856800, -1.579590]
-    # The recorded position lies west of the saved raster. Keep the goal
-    # 0.50 m inside its western edge for the 0.45 m costmap footprint.
-    nav_goal_xy: [-8.460000, 14.856800]
-    latitude: 33.1999703088
-    longitude: -86.2998942600
-  point_3:
-    world_pose: [-8.442840, -7.984870, -0.852215]
-    map_pose: [-8.392840, -7.734870, -0.852215]
-    latitude: 33.1997657154
-    longitude: -86.2998861289
-  point_4:
-    world_pose: [8.790420, -0.155741, 0.447780]
-    map_pose: [8.840420, 0.094259, 0.447780]
-    latitude: 33.1998378346
-    longitude: -86.2997029387
+    - name: "Rotate right one turn"
+      executable: "articubot_one patrol_rotate_at_stop.py"
+      angle_deg: -360.0          # Positive turns left. Negative turns right.
+      angular_speed_rad_s: 0.30  # Requested angular velocity before smoothing and collision checks.
+      timeout_s: 90.0
+      use_sim_time: true
+
+    - name: "Rotate left one turn"
+      executable: "articubot_one patrol_rotate_at_stop.py"
+      angle_deg: 360.0           # Positive turns left. Negative turns right.
+      angular_speed_rad_s: 0.30  # Requested angular velocity before smoothing and collision checks.
+      timeout_s: 90.0
+      use_sim_time: true
+
+  # Empty task lists leave each stop available for future actions.
+
+  point_3: []
+
+  point_4: []

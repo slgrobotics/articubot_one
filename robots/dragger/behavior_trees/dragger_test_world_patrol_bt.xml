@@ -12,8 +12,9 @@
           <RetryUntilSuccessful num_attempts="2">
             <Fallback>
               <Sequence>
-                <NavigateToRoom x_map_frame_m="1.390550" y_map_frame_m="4.485440" label="Stop 1"
-                                yaw_map_frame_deg="84.2545896896" yaw_true_north_deg="1.562085" latitude="33.1998772955" longitude="-86.2997815670"/>
+                <NavigateToRoom label="Stop 1"
+                                x_map_frame_m="1.390550" y_map_frame_m="4.485440" yaw_map_frame_deg="84.2545896896"
+                                latitude="33.1998772955" longitude="-86.2997815670" yaw_true_north_deg="1.562085"/>
                 <ForceSuccess>
                   <RunPatrolTask stop="point_1"/>
                 </ForceSuccess>
@@ -29,8 +30,9 @@
           <RetryUntilSuccessful num_attempts="2">
             <Fallback>
               <Sequence>
-                <NavigateToRoom x_map_frame_m="-8.460000" y_map_frame_m="14.856800" label="Stop 2"
-                                yaw_map_frame_deg="-90.5038403611" yaw_true_north_deg="176.320455" latitude="33.1999703088" longitude="-86.2998942600"/>
+                <NavigateToRoom label="Stop 2"
+                                x_map_frame_m="-8.460000" y_map_frame_m="14.856800" yaw_map_frame_deg="-90.5038403611"
+                                latitude="33.1999703088" longitude="-86.2998942600" yaw_true_north_deg="176.320455"/>
                 <ForceSuccess>
                   <RunPatrolTask stop="point_2"/>
                 </ForceSuccess>
@@ -46,8 +48,9 @@
           <RetryUntilSuccessful num_attempts="2">
             <Fallback>
               <Sequence>
-                <NavigateToRoom x_map_frame_m="-8.392840" y_map_frame_m="-7.734870" label="Stop 3"
-                                yaw_map_frame_deg="-48.8283227377" yaw_true_north_deg="134.644939" latitude="33.1997657154" longitude="-86.2998861289"/>
+                <NavigateToRoom label="Stop 3"
+                                x_map_frame_m="-8.392840" y_map_frame_m="-7.734870" yaw_map_frame_deg="-48.8283227377"
+                                latitude="33.1997657154" longitude="-86.2998861289" yaw_true_north_deg="134.644939"/>
                 <ForceSuccess>
                   <RunPatrolTask stop="point_3"/>
                 </ForceSuccess>
@@ -63,8 +66,9 @@
           <RetryUntilSuccessful num_attempts="2">
             <Fallback>
               <Sequence>
-                <NavigateToRoom x_map_frame_m="8.840420" y_map_frame_m="0.094259" label="Stop 4"
-                                yaw_map_frame_deg="25.6559041504" yaw_true_north_deg="60.160814" latitude="33.1998378346" longitude="-86.2997029387"/>
+                <NavigateToRoom label="Stop 4"
+                                x_map_frame_m="8.840420" y_map_frame_m="0.094259" yaw_map_frame_deg="25.6559041504"
+                                latitude="33.1998378346" longitude="-86.2997029387" yaw_true_north_deg="60.160814"/>
                 <ForceSuccess>
                   <RunPatrolTask stop="point_4"/>
                 </ForceSuccess>

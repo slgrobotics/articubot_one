@@ -1153,12 +1153,12 @@
     </model>
 
     <!-- Perpendicular V dock: two 0.70 m panels, 55 degree flare per arm.
-         Final base_link (0,6), yaw -pi/2; staging (0,5.2); inner apex (0,6.6).
+         Final base_link (0,12), yaw -pi/2; staging (0,11.2); inner apex (0,12.6).
          v_offset=0.60 m. The model's local +X points world -Y; reverse approach
          moves north from staging to final. Floor markings have no collisions. -->
     <model name="seggy_v_docking_area">
       <static>true</static>
-      <pose>0 6.000000000000 0 0 0 -1.570796326795</pose>
+      <pose>0 12.000000000000 0 0 0 -1.570796326795</pose>
       <link name="markings">
         <visual name="bay_floor">
           <pose>0.375 0 0.002 0 0 0</pose>
@@ -1308,7 +1308,7 @@
 
     <model name="v-dock-wall-1">
       <static>true</static>
-      <pose>-0.301042626410 6.419727048384 0.5 0 0 -2.530727415392</pose>
+      <pose>-0.301042626410 12.419727048384 0.5 0 0 -2.530727415392</pose>
       <link name="panel">
         <collision name="panel_collision">
           <geometry><box><size>0.70 0.05 1.0</size></box></geometry>
@@ -1326,7 +1326,7 @@
 
     <model name="v-dock-wall-2">
       <static>true</static>
-      <pose>0.301042626410 6.419727048384 0.5 0 0 -0.610865238198</pose>
+      <pose>0.301042626410 12.419727048384 0.5 0 0 -0.610865238198</pose>
       <link name="panel">
         <collision name="panel_collision">
           <geometry><box><size>0.70 0.05 1.0</size></box></geometry>

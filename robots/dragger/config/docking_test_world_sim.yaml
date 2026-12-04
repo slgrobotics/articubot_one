@@ -48,5 +48,5 @@ dock_detector:
       sim_v_bay:
         target_shape: v_shaped_bay
         expected_dock_x: 0.05
-        expected_dock_y: 6.15
+        expected_dock_y: 12.15
         expected_dock_yaw_deg: 90.0

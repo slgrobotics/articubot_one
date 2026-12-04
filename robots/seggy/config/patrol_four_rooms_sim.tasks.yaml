@@ -99,7 +99,7 @@ stops:
 
     - name: "Rotate left two turns"
       executable: "articubot_one patrol_rotate_at_stop.py"  # see scripts/patrol_rotate_at_stop.py
-      angle_deg: 720.0            # Positive turns left. Negative turns right.
+      angle_deg: 720.0           # Positive turns left. Negative turns right.
       angular_speed_rad_s: 0.30  # Requested angular velocity before smoothing and collision checks.
       timeout_s: 90.0
       use_sim_time: true
@@ -114,14 +114,14 @@ stops:
   northwest_room:
     - name: "Rotate right one turn"
       executable: "articubot_one patrol_rotate_at_stop.py"
-      angle_deg: -360.0            # Positive turns left. Negative turns right.
+      angle_deg: -360.0          # Positive turns left. Negative turns right.
       angular_speed_rad_s: 0.30  # Requested angular velocity before smoothing and collision checks.
       timeout_s: 90.0
       use_sim_time: true
 
     - name: "Rotate left one turn"
       executable: "articubot_one patrol_rotate_at_stop.py"
-      angle_deg: 360.0            # Positive turns left. Negative turns right.
+      angle_deg: 360.0           # Positive turns left. Negative turns right.
       angular_speed_rad_s: 0.30  # Requested angular velocity before smoothing and collision checks.
       timeout_s: 90.0
       use_sim_time: true
@@ -136,7 +136,7 @@ stops:
   northeast_room:
     - name: "Rotate left one turn"
       executable: "articubot_one patrol_rotate_at_stop.py"
-      angle_deg: 360.0            # Positive turns left. Negative turns right.
+      angle_deg: 360.0           # Positive turns left. Negative turns right.
       angular_speed_rad_s: 0.30  # Requested angular velocity before smoothing and collision checks.
       timeout_s: 90.0
       use_sim_time: true
@@ -151,7 +151,7 @@ stops:
   southeast_room:
     - name: "Rotate right two turns"
       executable: "articubot_one patrol_rotate_at_stop.py"
-      angle_deg: -720.0            # Positive turns left. Negative turns right.
+      angle_deg: -720.0          # Positive turns left. Negative turns right.
       angular_speed_rad_s: 0.30  # Requested angular velocity before smoothing and collision checks.
       timeout_s: 90.0
       use_sim_time: true
@@ -159,7 +159,7 @@ stops:
   south_yard:
     - name: "Rotate once left"
       executable: "articubot_one patrol_rotate_at_stop.py"
-      angle_deg: 360.0            # Positive turns left. Negative turns right.
+      angle_deg: 360.0           # Positive turns left. Negative turns right.
       angular_speed_rad_s: 0.30  # Requested angular velocity before smoothing and collision checks.
       timeout_s: 90.0
       use_sim_time: true
@@ -174,7 +174,7 @@ stops:
 
     - name: "Turn right"
       executable: "articubot_one patrol_rotate_at_stop.py"
-      angle_deg: -90.0            # Positive turns left. Negative turns right.
+      angle_deg: -90.0           # Positive turns left. Negative turns right.
       angular_speed_rad_s: 0.30  # Requested angular velocity before smoothing and collision checks.
       timeout_s: 90.0
       use_sim_time: true
