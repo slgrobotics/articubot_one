@@ -62,7 +62,7 @@ def test_enabled_merge_uses_current_robot_params_and_catalogue(namespace, real):
             assert server['real_v_bay']['frame']=='map'
             catalogue = yaml.safe_load(Path(context.launch_configurations['docking_catalogue']).read_text())
             prior = catalogue['dock_detector']['ros__parameters']['docks']['real_v_bay']
-            assert server['real_v_bay']['pose'][0] == pytest.approx(prior['expected_dock_x'])
+            assert server['real_v_bay']['pose'][0] == pytest.approx(prior['x_map_frame_m'])
         assert 'dock_backwards' not in server
         assert server['controller']['costmap_topic']=='local_costmap/costmap_raw'
         assert node.call_args.kwargs['namespace']==('/robot_a' if namespace else '/')

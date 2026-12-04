@@ -1,15 +1,64 @@
 """Optional named docking integration; merge fresh from persistent source YAMLs."""
 import json
+import math
+import sys
+from pathlib import Path
 import os
 import tempfile
 import yaml
-from launch.actions import SetLaunchConfiguration, RegisterEventHandler, OpaqueFunction
-from launch.event_handlers import OnShutdown
+from launch.actions import (EmitEvent, ExecuteProcess, GroupAction, SetLaunchConfiguration,
+                            RegisterEventHandler, OpaqueFunction)
+from launch.event_handlers import OnProcessExit, OnShutdown
+from launch.events import Shutdown
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 
 
-def prepare_docking(context):
+def start_navigation(context, navigation_actions):
+    """Defer the Nav2 dock database until GPS priors have been resolved."""
+    if LaunchConfiguration('enable_docking').perform(context).lower() != 'true':
+        return navigation_actions
+    catalogue_path = LaunchConfiguration('docking_catalogue').perform(context)
+    with open(catalogue_path) as stream:
+        catalogue = yaml.safe_load(stream)
+    mode = catalogue['dock_detector']['ros__parameters'].get('coordinate_mode', 'xy')
+    if mode == 'xy':
+        return prepare_docking(context) + navigation_actions
+    if mode != 'gps':
+        raise ValueError(f'Unknown docking coordinate_mode: {mode}')
+
+    # Process-exit handlers run outside the parent launch's namespace scope.
+    launch_configurations = dict(context.launch_configurations)
+    namespace = LaunchConfiguration('namespace', default='').perform(context).strip('/')
+    directory = tempfile.TemporaryDirectory(prefix='gps-docking-')
+    output = Path(directory.name) / 'catalogue.yaml'
+    resolver = ExecuteProcess(
+        cmd=[sys.executable, '-m', 'dock_detector.resolve_gps_docks', catalogue_path, str(output),
+             '--namespace', '/' + namespace],
+        output='screen')
+
+    def cleanup(_context):
+        directory.cleanup()
+        return []
+
+    def resolved(event, resolved_context):
+        if resolved_context.is_shutdown:
+            return []
+        if event.returncode or not output.is_file():
+            return [EmitEvent(event=Shutdown(reason='GPS dock catalogue resolution failed'))]
+        return [GroupAction(
+            [OpaqueFunction(function=prepare_docking, args=[output]), *navigation_actions],
+            launch_configurations=launch_configurations,
+        )]
+
+    return [
+        RegisterEventHandler(OnShutdown(on_shutdown=[OpaqueFunction(function=cleanup)])),
+        RegisterEventHandler(OnProcessExit(target_action=resolver, on_exit=resolved)),
+        resolver,
+    ]
+
+
+def prepare_docking(context, resolved_catalogue=None):
     if LaunchConfiguration('enable_docking').perform(context).lower() != 'true':
         return []
     # Optional dependency: other robot bringups do not need detector packages.
@@ -19,11 +68,11 @@ def prepare_docking(context):
     settings_path = LaunchConfiguration('docking_params_file').perform(context)
     with open(base_path) as stream:
         base = yaml.safe_load(stream)
-    with open(catalogue_path) as stream:
+    with open(resolved_catalogue or catalogue_path) as stream:
         catalogue = yaml.safe_load(stream)
     with open(settings_path) as stream:
         settings = yaml.safe_load(stream)
-    merged = merge_nav2(base, catalogue, settings)
+    merged = merge_nav2(base, catalogue, settings, gps_resolved=resolved_catalogue is not None)
     alignment = settings.get('docking_alignment')
     if alignment is not None:
         server = merged['docking_server']['ros__parameters']
@@ -61,6 +110,19 @@ def prepare_docking(context):
         return []
 
     parameters = dict(catalogue['dock_detector']['ros__parameters'])
+    parameters['dock_ids'] = list(parameters['docks'])
+    if resolved_catalogue is not None:
+        server = merged['docking_server']['ros__parameters']
+        plugin = server['lidar_dock']
+        offset = plugin['staging_x_offset']
+        yaw_offset = plugin['staging_yaw_offset']
+        staging = {}
+        for dock_id in server['docks']:
+            dock = server[dock_id]
+            x, y, yaw = dock['pose']
+            staging[dock_id] = [
+                x + offset * math.cos(yaw), y + offset * math.sin(yaw), yaw + yaw_offset]
+        parameters['resolved_staging_poses_json'] = json.dumps(staging, allow_nan=False)
     parameters['use_sim_time'] = LaunchConfiguration('use_sim_time').perform(context).lower() == 'true'
     namespace = LaunchConfiguration('namespace', default='').perform(context).strip('/')
     actions = [

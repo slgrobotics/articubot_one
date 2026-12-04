@@ -3,6 +3,7 @@
 # Verify map alignment before motion. Update the prior if the map or bay changes.
 dock_detector:
   ros__parameters:
+    coordinate_mode: "xy"
     use_sim_time: false
     scan_topic: scan
     pose_topic: detected_dock_pose
@@ -22,14 +23,10 @@ dock_detector:
     # so the detector accepts 99°–121°.
     angle_tolerance_deg: 11.0
     # Does the detected bay face the expected direction? The detected bay heading must be
-    # within 25° of that bay’s expected_dock_yaw_deg, with both headings compared in the same frame.
+    # within 25° of that bay’s yaw_map_frame_deg, with both headings compared in the same frame.
     yaw_tolerance_deg: 25.0
 
-    # Shared defaults. Each named bay overrides its shape and map pose below.
-    target_shape: trapezoid_bay
-    expected_dock_x: -1.0
-    expected_dock_y: 3.0
-    expected_dock_yaw_deg: 180.0
+    # Shared geometry defaults. Each named bay defines its shape and pose below.
     trapezoid_bay:
       panel_width: 0.5
       flare_angle_deg: 32.5
@@ -58,14 +55,12 @@ dock_detector:
     # odometry shows that Seggy has been stationary for at least 0.3 seconds
     # and the battery still reports charging.
 
-    dock_ids:
-    - real_v_bay
     docks:
       real_v_bay:
         target_shape: v_shaped_bay
-        expected_dock_x: 1.469614
-        expected_dock_y: 1.272556
-        expected_dock_yaw_deg: 7.983637
+        x_map_frame_m: 1.469614
+        y_map_frame_m: 1.272556
+        yaw_map_frame_deg: 7.983637
         insertion_max_travel: 0.16   # meters. A positive limit enables insertion and stops if charging confirmation doesn't arrive.
         charging_to_stop_delay: 2.0  # seconds after first charging status arrival before commanding zero, to allow better insertion.
         v_shaped_bay:

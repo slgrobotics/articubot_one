@@ -4,6 +4,7 @@
 #
 dock_detector:
   ros__parameters:
+    coordinate_mode: "xy"
     use_sim_time: true
     scan_topic: scan
     pose_topic: detected_dock_pose
@@ -23,14 +24,10 @@ dock_detector:
     #   so the detector accepts 99°–121°.
     angle_tolerance_deg: 11.0
     # Does the detected bay face the expected direction? The detected bay heading must be
-    #   within 25° of that bay’s expected_dock_yaw_deg, with both headings compared in the same frame.
+    #   within 25° of that bay’s yaw_map_frame_deg, with both headings compared in the same frame.
     yaw_tolerance_deg: 25.0
 
-    # Shared defaults. Each named bay overrides its shape and map pose below.
-    target_shape: trapezoid_bay
-    expected_dock_x: -4.456
-    expected_dock_y: 7.708
-    expected_dock_yaw_deg: 90.0
+    # Shared geometry defaults. Each named bay defines its shape and pose below.
     trapezoid_bay:
       panel_width: 0.5
       flare_angle_deg: 32.5
@@ -46,15 +43,12 @@ dock_detector:
       max_apex_gap: 0.25
       joint_refinement: true
 
-    dock_ids:
-    - sim_trapezoid_bay
-    - sim_v_bay
     docks:
       sim_trapezoid_bay:
         target_shape: trapezoid_bay
-        expected_dock_x: -4.456
-        expected_dock_y: 7.708
-        expected_dock_yaw_deg: 90.0
+        x_map_frame_m: -4.456
+        y_map_frame_m: 7.708
+        yaw_map_frame_deg: 90.0
         insertion_max_travel: 0.15  # meters
         charging_to_stop_delay: 0.0  # seconds after first charging status before commanding zero
         trapezoid_bay:
@@ -67,9 +61,9 @@ dock_detector:
           joint_refinement: true
       sim_v_bay:
         target_shape: v_shaped_bay
-        expected_dock_x: 7.722
-        expected_dock_y: -3.797
-        expected_dock_yaw_deg: 0.0
+        x_map_frame_m: 7.722
+        y_map_frame_m: -3.797
+        yaw_map_frame_deg: 0.0
         insertion_max_travel: 0.15   # meters. A positive limit enables insertion and stops if charging confirmation doesn't arrive.
         charging_to_stop_delay: 1.0  # seconds after first charging status arrival before commanding zero, to allow better insertion.
         v_shaped_bay:

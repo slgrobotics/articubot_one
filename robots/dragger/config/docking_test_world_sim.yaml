@@ -1,8 +1,11 @@
 # Test Patrol World geometry, aligned to assets/maps/dragger_patrol_world.yaml.
+# Geographic dock poses use the live Test Patrol World GPS transform.
+# Staging is derived from the final dock pose. Bearings are clockwise from true north.
 # Parking offsets move Dragger's base farther from each bay's rear panels.
 # Verify both approaches in simulation before relying on automatic charging.
 dock_detector:
   ros__parameters:
+    coordinate_mode: "gps"
     use_sim_time: true
     scan_topic: scan
     pose_topic: detected_dock_pose
@@ -19,10 +22,6 @@ dock_detector:
 
     angle_tolerance_deg: 11.0
     yaw_tolerance_deg: 25.0
-    target_shape: trapezoid_bay
-    expected_dock_x: -0.825
-    expected_dock_y: 3.25
-    expected_dock_yaw_deg: 180.0
     trapezoid_bay:
       panel_width: 0.5
       flare_angle_deg: 32.5
@@ -38,15 +37,20 @@ dock_detector:
       max_apex_gap: 0.25
       joint_refinement: true
 
-    dock_ids: [sim_trapezoid_bay, sim_v_bay]
     docks:
       sim_trapezoid_bay:
         target_shape: trapezoid_bay
-        expected_dock_x: -0.825
-        expected_dock_y: 3.25
-        expected_dock_yaw_deg: 180.0
+        x_map_frame_m: -0.825
+        y_map_frame_m: 3.25
+        yaw_map_frame_deg: 180.0
+        latitude: 33.1998679775
+        longitude: -86.2998067501
+        yaw_true_north_deg: 265.816661
       sim_v_bay:
         target_shape: v_shaped_bay
-        expected_dock_x: 0.05
-        expected_dock_y: 12.15
-        expected_dock_yaw_deg: 90.0
+        x_map_frame_m: 0.05
+        y_map_frame_m: 12.15
+        yaw_map_frame_deg: 90.0
+        latitude: 33.1999486139
+        longitude: -86.2998043531
+        yaw_true_north_deg: 355.816663

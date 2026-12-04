@@ -123,8 +123,13 @@ The parameter defaults to `"xy"`, which uses the saved `x_map_frame_m`
 and `y_map_frame_m`. Each test stop defines both `yaw_map_frame_deg`
 (counterclockwise from map +X) and `yaw_true_north_deg` (clockwise from true
 north). GPS mode uses the true-north heading, and XY mode uses the map-frame
-heading. Explicit map-frame goals and docking poses use their configured map
-coordinates.
+heading. Explicit map-frame goals use their configured map coordinates.
+
+The Test Patrol World dock catalogue uses its own `coordinate_mode: "gps"`.
+Navigation waits for `/fromLL` at startup, then projects each bay’s final
+position and true-north heading into `map`. Nav2 derives staging from the
+configured approach offset, and PACOM uses the same staging poses. Install
+`python3-geographiclib` in the ROS Python environment for GPS docking.
 
 ### View the stops in RViz
 
