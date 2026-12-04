@@ -110,17 +110,21 @@ ros2 run turtlebot3_autonomous_patrol patrol_commander --ros-args \
 ```
 
 The [simulation profile](https://github.com/slgrobotics/articubot_one/blob/lyrical/robots/dragger/config/patrol_sim.yaml) sets the startup parameter
-`ignore_local_xy: true`. Every patrol stop in the
+`coordinate_mode: "gps"`. Every patrol stop in the
 [behavior tree](https://github.com/slgrobotics/articubot_one/blob/lyrical/robots/dragger/behavior_trees/dragger_test_world_patrol_bt.xml) must then
-provide `latitude` and `longitude` in decimal degrees. Saved `x` and `y`
-are optional in this mode. At each stop attempt, Patrol Commander calls
-`/fromLL` and sends the returned position in the `map` frame to Nav2. If the
-GPS coordinates are missing or conversion fails, it reports the stop and
-sends no navigation goal for that attempt.
+provide `latitude` and `longitude` in decimal degrees. Saved
+`x_map_frame_m` and `y_map_frame_m` are optional in this mode. At each stop attempt, Patrol Commander calls
+`/fromLL` and sends the returned position in the `map` frame to Nav2. If
+conversion is unavailable, PACOM waits at the current stop, retries, and logs
+periodic warnings until the GPS goal can be resolved. Missing or invalid GPS
+inputs are reported as a stop failure.
 
-The parameter defaults to `false`, which uses the saved map-frame `x` and
-`y`. Stop yaw is still specified in map-frame radians. Explicit map-frame
-goals and docking poses continue to use their configured map coordinates.
+The parameter defaults to `"xy"`, which uses the saved `x_map_frame_m`
+and `y_map_frame_m`. Each test stop defines both `yaw_map_frame_deg`
+(counterclockwise from map +X) and `yaw_true_north_deg` (clockwise from true
+north). GPS mode uses the true-north heading, and XY mode uses the map-frame
+heading. Explicit map-frame goals and docking poses use their configured map
+coordinates.
 
 ### View the stops in RViz
 

@@ -1,7 +1,7 @@
 <!--
   Patrol behavior tree — mission-level executor
   Three stops recorded during a live Seggy run in the office.
-  NavigateToRoom uses X and Y and currently sends zero yaw.
+  NavigateToRoom uses x_map_frame_m and y_map_frame_m with zero map yaw.
   Runs in patrol_commander (NOT in bt_navigator)
 
   Architecture per patrol point (two attempts, then continue):
@@ -35,7 +35,7 @@
                 <Inverter>
                   <DetectObject target="box" object_pose="{object_pose}"/>
                 </Inverter>
-                <NavigateToRoom x="-0.181" y="0.276" label="Office stop 1"/>
+                <NavigateToRoom x_map_frame_m="-0.181" y_map_frame_m="0.276" label="Office stop 1"/>
               </ReactiveSequence>
               <ApproachObject target_pose="{object_pose}"/>
               <Sequence>
@@ -54,7 +54,7 @@
                 <Inverter>
                   <DetectObject target="box" object_pose="{object_pose}"/>
                 </Inverter>
-                <NavigateToRoom x="-2.994" y="4.360" label="Office stop 2"/>
+                <NavigateToRoom x_map_frame_m="-2.994" y_map_frame_m="4.360" label="Office stop 2"/>
               </ReactiveSequence>
               <ApproachObject target_pose="{object_pose}"/>
               <Sequence>
@@ -73,7 +73,7 @@
                 <Inverter>
                   <DetectObject target="box" object_pose="{object_pose}"/>
                 </Inverter>
-                <NavigateToRoom x="-4.473" y="0.392" label="Office stop 3"/>
+                <NavigateToRoom x_map_frame_m="-4.473" y_map_frame_m="0.392" label="Office stop 3"/>
               </ReactiveSequence>
               <ApproachObject target_pose="{object_pose}"/>
               <Sequence>
@@ -101,8 +101,8 @@
       <input_port name="target_pose"/>
     </Action>
     <Action ID="NavigateToRoom">
-      <input_port name="x"/>
-      <input_port name="y"/>
+      <input_port name="x_map_frame_m"/>
+      <input_port name="y_map_frame_m"/>
       <input_port name="label"/>
     </Action>
     <Action ID="RecoveryRotate"/>

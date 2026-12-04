@@ -34,7 +34,7 @@
                   <Inverter>
                     <DetectObject target="box" object_pose="{object_pose}"/>
                   </Inverter>
-                  <NavigateToRoom x="0.6471121311187744" y="2.7072768211364746" label="Stop 1 (southwest room)" yaw="-2.293070"/>
+                  <NavigateToRoom x_map_frame_m="0.6471121311187744" y_map_frame_m="2.7072768211364746" label="Stop 1 (southwest room)" yaw_map_frame_deg="-131.3832331281"/>
                 </ReactiveSequence>
                 <ForceSuccess>
                   <RunPatrolTask stop="southwest_room"/>
@@ -58,7 +58,7 @@
                   <Inverter>
                     <DetectObject target="box" object_pose="{object_pose}"/>
                   </Inverter>
-                  <NavigateToRoom x="2.5293877124786377" y="5.790807247161865" label="Stop 2 (northwest room)" yaw="1.366303"/>
+                  <NavigateToRoom x_map_frame_m="2.5293877124786377" y_map_frame_m="5.790807247161865" label="Stop 2 (northwest room)" yaw_map_frame_deg="78.2833954361"/>
                 </ReactiveSequence>
                 <ForceSuccess>
                   <RunPatrolTask stop="northwest_room"/>
@@ -82,7 +82,7 @@
                   <Inverter>
                     <DetectObject target="box" object_pose="{object_pose}"/>
                   </Inverter>
-                  <NavigateToRoom x="7.029889106750488" y="6.96327018737793" label="Stop 3 (northeast room)" yaw="0.266609"/>
+                  <NavigateToRoom x_map_frame_m="7.029889106750488" y_map_frame_m="6.96327018737793" label="Stop 3 (northeast room)" yaw_map_frame_deg="15.2755704802"/>
                 </ReactiveSequence>
                 <ForceSuccess>
                   <RunPatrolTask stop="northeast_room"/>
@@ -106,7 +106,7 @@
                   <Inverter>
                     <DetectObject target="box" object_pose="{object_pose}"/>
                   </Inverter>
-                  <NavigateToRoom x="6.157336235046387" y="1.648167371749878" label="Stop 4 (southeast room)" yaw="0.887319"/>
+                  <NavigateToRoom x_map_frame_m="6.157336235046387" y_map_frame_m="1.648167371749878" label="Stop 4 (southeast room)" yaw_map_frame_deg="50.8396337818"/>
                 </ReactiveSequence>
                 <ForceSuccess>
                   <RunPatrolTask stop="southeast_room"/>
@@ -130,7 +130,7 @@
                   <Inverter>
                     <DetectObject target="box" object_pose="{object_pose}"/>
                   </Inverter>
-                  <NavigateToRoom x="2.81367564201355" y="-4.646635055541992" label="Stop 5 (south yard)" yaw="0.194734"/>
+                  <NavigateToRoom x_map_frame_m="2.81367564201355" y_map_frame_m="-4.646635055541992" label="Stop 5 (south yard)" yaw_map_frame_deg="11.1574363277"/>
                 </ReactiveSequence>
                 <ForceSuccess>
                   <RunPatrolTask stop="south_yard"/>
@@ -154,7 +154,7 @@
                   <Inverter>
                     <DetectObject target="box" object_pose="{object_pose}"/>
                   </Inverter>
-                  <NavigateToRoom x="-4.457201957702637" y="3.5339748859405518" label="Stop 6 (west yard)" yaw="0.141895"/>
+                  <NavigateToRoom x_map_frame_m="-4.457201957702637" y_map_frame_m="3.5339748859405518" label="Stop 6 (west yard)" yaw_map_frame_deg="8.1299846340"/>
                 </ReactiveSequence>
                 <ForceSuccess>
                   <RunPatrolTask stop="west_yard"/>
@@ -186,9 +186,10 @@
       <input_port name="target_pose"/>
     </Action>
     <Action ID="NavigateToRoom">
-      <input_port name="x"/>
-      <input_port name="y"/>
-      <input_port name="yaw"/>
+      <input_port name="x_map_frame_m"/>
+      <input_port name="y_map_frame_m"/>
+      <input_port name="yaw_map_frame_deg"/>
+      <input_port name="yaw_true_north_deg"/>
       <input_port name="label"/>
     </Action>
     <Action ID="RecoveryRotate"/>

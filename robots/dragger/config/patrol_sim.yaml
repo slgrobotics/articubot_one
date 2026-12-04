@@ -3,8 +3,8 @@
 patrol_commander:
   ros__parameters:
     use_sim_time: true
-    ignore_local_xy: true
-    low_battery_threshold: 0.88
+    coordinate_mode: "gps"
+    low_battery_threshold: 0.1
     full_battery_threshold: 0.89
     bt_xml_path: src/articubot_one/robots/dragger/behavior_trees/dragger_test_world_patrol_bt.xml
     patrol_tasks_file: src/articubot_one/robots/dragger/config/patrol_test_world_sim.tasks.yaml
