@@ -97,8 +97,10 @@ def prepare_docking(context, resolved_catalogue=None):
                               ('odom_topic', 'odometry/local')):
             alignment[name] = server.get(name, default)
         alignment['trace_enabled'] = dock.get('trace_enabled', False)
-        dock['trace_final_yaw_deg'] = dock['docking_threshold_yaw']
-        dock['docking_threshold_yaw'] = 180.0
+        for name in server['dock_plugins']:
+            plugin = server[name]
+            plugin['trace_final_yaw_deg'] = plugin['docking_threshold_yaw']
+            plugin['docking_threshold_yaw'] = 180.0
     # A runtime launch artifact, not a separately maintained full Nav2 snapshot.
     with tempfile.NamedTemporaryFile(mode='w', prefix='seggy-nav2-docking-', suffix='.yaml', delete=False) as stream:
         yaml.safe_dump(json.loads(json.dumps(merged)), stream, sort_keys=False)
@@ -113,12 +115,12 @@ def prepare_docking(context, resolved_catalogue=None):
     parameters['dock_ids'] = list(parameters['docks'])
     if resolved_catalogue is not None:
         server = merged['docking_server']['ros__parameters']
-        plugin = server['lidar_dock']
-        offset = plugin['staging_x_offset']
-        yaw_offset = plugin['staging_yaw_offset']
         staging = {}
         for dock_id in server['docks']:
             dock = server[dock_id]
+            plugin = server[dock['type']]
+            offset = plugin['staging_x_offset']
+            yaw_offset = plugin['staging_yaw_offset']
             x, y, yaw = dock['pose']
             staging[dock_id] = [
                 x + offset * math.cos(yaw), y + offset * math.sin(yaw), yaw + yaw_offset]

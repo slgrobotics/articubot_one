@@ -1,5 +1,5 @@
 # Test Patrol World geometry, aligned to assets/maps/dragger_patrol_world.yaml.
-# Geographic dock poses use the live Test Patrol World GPS transform.
+# GPS dock poses are resolved into the active map frame at launch.
 # Staging is derived from the final dock pose. Bearings are clockwise from true north.
 # Parking offsets move Dragger's base farther from each bay's rear panels.
 # Verify both approaches in simulation before relying on automatic charging.
@@ -43,14 +43,16 @@ dock_detector:
         x_map_frame_m: -0.825
         y_map_frame_m: 3.25
         yaw_map_frame_deg: 180.0
-        latitude: 33.1998679775
-        longitude: -86.2998067501
-        yaw_true_north_deg: 265.816661
+        # Trapezoid bay final mark from the Gazebo WGS84 origin, facing into the bay.
+        latitude: 33.1998670494
+        longitude: -86.2998057248
+        yaw_true_north_deg: 270.0
       sim_v_bay:
         target_shape: v_shaped_bay
         x_map_frame_m: 0.05
         y_map_frame_m: 12.15
         yaw_map_frame_deg: 90.0
-        latitude: 33.1999486139
-        longitude: -86.2998043531
-        yaw_true_north_deg: 355.816663
+        # V-bay centerline from the Gazebo WGS84 origin, facing into the bay.
+        latitude: 33.1999481978
+        longitude: -86.2997950000
+        yaw_true_north_deg: 0.0

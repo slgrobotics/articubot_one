@@ -4,6 +4,8 @@ docking_server:
   ros__parameters:
     controller_frequency: 20.0
     max_retries: 2
+    dock_staging_x_offsets:
+      sim_trapezoid_bay: -0.75
     lidar_dock:
       dock_direction: forward
       staging_x_offset: -0.65

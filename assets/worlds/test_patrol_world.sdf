@@ -896,7 +896,7 @@
     <!-- Seggy reverse-docking practice bay (visual markings only; no collisions).
          Origin: requested final robot XY pose; +X is the parked robot's forward
          direction (yaw 0 rad). Approach from +X and reverse toward
-         the green origin cross. Blue cross: staging reference 0.8 m ahead.
+         the green origin cross. Blue cross: staging reference 0.9 m ahead.
          These are Gazebo world coordinates; verify map/world alignment before
          using this location in a Nav2 dock database. No charging is simulated. -->
     <model name="seggy_docking_area">
@@ -958,7 +958,7 @@
           </material>
         </visual>
         <visual name="staging_cross_x">
-          <pose>0.8 0 0.009 0 0 0</pose>
+          <pose>0.9 0 0.009 0 0 0</pose>
           <cast_shadows>false</cast_shadows>
           <geometry><box><size>0.3 0.025 0.004</size></box></geometry>
           <material>
@@ -967,7 +967,7 @@
           </material>
         </visual>
         <visual name="staging_cross_y">
-          <pose>0.8 0 0.009 0 0 0</pose>
+          <pose>0.9 0 0.009 0 0 0</pose>
           <cast_shadows>false</cast_shadows>
           <geometry><box><size>0.025 0.3 0.004</size></box></geometry>
           <material>
