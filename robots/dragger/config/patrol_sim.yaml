@@ -12,7 +12,7 @@ patrol_commander:
   ros__parameters:
     use_sim_time: true
     coordinate_mode: "gps"  # "xy" for indoors
-    low_battery_threshold: 0.1   # 0...1.0 SOC
+    low_battery_threshold: 0.88   # 0...1.0 SOC
     full_battery_threshold: 0.89   # or BatteryState reporting FULL status.
 
     # Path to the behavior tree XML file, "cd ~/robot_ws" before you start Patrol Commander - or use absolute path:

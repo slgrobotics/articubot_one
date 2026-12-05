@@ -5,7 +5,7 @@ docks:
   docking_catalogue: src/articubot_one/robots/dragger/config/docking_test_world_sim.yaml
   docking_params_file: src/articubot_one/robots/dragger/config/docking_nav2_sim.yaml
   simulate_dock_recharge: true  # when "true", patrol commander calls sim charging action and battery fills up
-  dock_selection_strategy: priority  # "random", "priority" or "closest"
+  dock_selection_strategy: random  # "random", "priority" or "closest"
   dock_candidates:
     - dock_id: sim_v_bay
       max_dock_retries: 2
