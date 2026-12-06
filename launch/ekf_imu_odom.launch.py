@@ -64,10 +64,13 @@ def generate_launch_description():
             LogInfo(msg=['============ starting EKF ODOM  namespace: "', namespace, '"  use_sim_time: ', use_sim_time, ', robot_model: ', robot_model]),
             LogInfo(msg=['EKF params file:', ekf_params_file]),
 
-            launch_ros.actions.Node(
+            # robot_localization 4.x requires lifecycle configuration/activation.
+            launch_ros.actions.LifecycleNode(
                 package="robot_localization",
                 executable="ekf_node",
+                namespace="",  # Inherit the parent launch's pushed namespace.
                 name="ekf_filter_node_odom",
+                autostart=True,
                 output="screen",
                 parameters=[ekf_params_file, {"use_sim_time": use_sim_time}],
                 #remappings=[("odometry/filtered", "odometry/local"),("/tf", "tf_trash")],

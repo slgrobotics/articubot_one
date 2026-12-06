@@ -18,7 +18,7 @@ from launch import LaunchDescription
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
 from launch_ros.substitutions import FindPackageShare
 from launch.actions import DeclareLaunchArgument, LogInfo
-from launch_ros.actions import Node
+from launch_ros.actions import LifecycleNode, Node
 
 #
 # -------------- Deprecated: use https://github.com/slgrobotics/outdoors_loc_nav ---------------------------------------------
@@ -86,22 +86,24 @@ def generate_launch_description():
         LogInfo(msg=["NavSat Transform params: ", navsat_transform_params_file]),
 
         # ------------------ EKF (ODOM) ------------------
-        Node(
+        LifecycleNode(
             package="robot_localization",
             executable="ekf_node",
             namespace=namespace,
             name="ekf_filter_node_odom",
+            autostart=True,
             parameters=[ekf_odom_params_file, {"use_sim_time": use_sim_time}],
             remappings=[("odometry/filtered", "odometry/local")],
             output="screen"
         ),
 
         # ------------------ EKF (MAP) ------------------
-        Node(
+        LifecycleNode(
             package="robot_localization",
             executable="ekf_node",
             namespace=namespace,
             name="ekf_filter_node_navsat",
+            autostart=True,
             parameters=[ekf_navsat_params_file, {"use_sim_time": use_sim_time}],
             remappings=[("odometry/filtered", "odometry/global")],
             output="screen"
