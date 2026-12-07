@@ -9,7 +9,7 @@ ekf_filter_node_odom:
 # computation until it receives at least one message from one of the inputs. It will then run continuously at the
 # frequency specified here, regardless of whether it receives more measurements. Defaults to 30 if unspecified.
 # Note: Running the EKF at higher than odometry frequency gives you no better state, just more CPU load.
-    frequency: 30.0 # at max speed we have about 30 ticks per second from wheel encoders. The IMU rate is twice as high.
+    frequency: 20.0 # at max speed we have about 30 ticks per second from wheel encoders. The IMU rate is twice as high.
 
 # The period, in seconds, after which we consider a sensor to have timed out. In this event, we carry out a predict
 # cycle on the EKF without correcting it. This parameter can be thought of as the minimum frequency with which the
@@ -33,7 +33,7 @@ ekf_filter_node_odom:
 
 # If you're having trouble, try setting this to true, and then echo the /diagnostics_agg topic to see if the node is
 # unhappy with any settings or data.
-    print_diagnostics: true
+    print_diagnostics: false
 
 # Debug settings. Not for the faint of heart. Outputs a ludicrous amount of information to the file specified by
 # debug_out_file. I hope you like matrices! Please note that setting this to true will have strongly deleterious
@@ -99,7 +99,7 @@ ekf_filter_node_odom:
 # if unspecified, effectively making this parameter required for each sensor.
     odom0_config: [false, false, false,
                    false, false, false,
-                    true,  true, false,
+                    true,  true, false, # vy: diff drive can't slide sideways; fusing the wheel odom's vy=0 bounds the EKF's lateral variance
                    false, false,  true, # let odom contribute yaw velocity, but not yaw pose
                    false, false, false]
 
@@ -147,7 +147,7 @@ ekf_filter_node_odom:
 
     imu0: imu/data
     imu0_config: [false, false, false,
-                  true, true, true,
+                  true, true, true,     # fuse absolute yaw - trust the IMU's magnetometer
                   false, false, false,
                   false, false, true,
                   false, false, false]
