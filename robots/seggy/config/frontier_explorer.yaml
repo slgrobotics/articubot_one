@@ -219,8 +219,8 @@ frontier_explorer:
     # This close-enough guard also works when visible-gain preemption is disabled, but obstacle-avoidance-heavy robots should use it carefully because large values can end a frontier too early and trigger wrong exploration choices.
     goal_preemption_complete_if_within_m: 0.0
 
-    # Use SLAM Toolbox's 12 m raster range for map-based visible reveal.
-    goal_preemption_lidar_range_m: 12.0
+    # Use SLAM Toolbox's 11.9 m raster range for map-based visible reveal.
+    goal_preemption_lidar_range_m: 11.9
 
     # LiDAR field of view in degrees used by the visible reveal gate above.
     # Seggy's simulated scan has a 5-degree gap centered behind the robot.

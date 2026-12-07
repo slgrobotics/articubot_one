@@ -1,13 +1,17 @@
 """
-SLAM Toolbox Localizer Launch Wrapper
-Provides SLAM-based localization using LIDAR and odometry.
-Internally launches EKF to provide required transform from odom to base_link.
+Launch the SLAM scan relay and SLAM Toolbox using robot-specific settings.
+The drive or sensor launch supplies the odom-to-base transform.
 """
 
+import tempfile
+
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, OpaqueFunction, LogInfo
+from launch.actions import DeclareLaunchArgument, GroupAction, LogInfo, OpaqueFunction
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
+from launch_ros.actions import Node, PushROSNamespace
 from launch_ros.substitutions import FindPackageShare
+import yaml
+
 from articubot_one.launch_utils.helpers import include_launch
 
 
@@ -23,56 +27,57 @@ def generate_launch_description():
         FindPackageShare(package_name), 'robots', robot_model, 'config', 'slam_toolbox_params.yaml'
     ])
 
-    # Note: The EKF filter must be launched beforehand (in the Drive or Sensors launch file)
-    # It is needed to provide the odom->base_link transform
+    def _prepare_slam_params(context):
+        """Route the robot's raw scan through the relay before starting SLAM."""
+        base_params = slam_toolbox_params_file.perform(context)
+        with open(base_params, encoding='utf-8') as params_file:
+            params_content = yaml.safe_load(params_file)
 
-    #
-    # Function to prepare SLAM Toolbox params with optional "map_file" rewritten
-    #
-    def _prepare_slam_params(context, *args, **kwargs):
-        """Resolve base params file and optionally add map_file_name override."""
+        slam_params = params_content['slam_toolbox']['ros__parameters']
+        raw_scan = slam_params.get('scan_topic', '/scan')
+        slam_scan = 'scan_slam'
+        slam_params['scan_topic'] = slam_scan
+        map_val = map_file.perform(context)
+        if map_val:
+            slam_params['map_file_name'] = map_val
 
-        base_params = context.perform_substitution(slam_toolbox_params_file)
-        map_val = context.perform_substitution(map_file)
+        inherited_namespace = context.launch_configurations.get('ros_namespace', '').strip('/')
+        requested_namespace = namespace.perform(context)
+        effective_namespace = (inherited_namespace or requested_namespace).strip('/')
+        if effective_namespace:
+            selector = f'/{effective_namespace}/slam_toolbox'
+            params_content[selector] = params_content.pop('slam_toolbox')
 
-        # Load the base SLAM Toolbox params file
-        try:
-            import yaml
-            import tempfile
-            
-            with open(base_params, 'r') as f:
-                params_content = yaml.safe_load(f) or {}
-            
-            # Merge map_file_name if provided (non-empty)
-            if map_val:
-                params_content.setdefault('slam_toolbox', {}).setdefault('ros__parameters', {})
-                params_content['slam_toolbox']['ros__parameters']['map_file_name'] = map_val
-            
-            # Write merged params to a temporary file (see /tmp/slam_toolbox_params_*.yaml)
-            with tempfile.NamedTemporaryFile(
-                mode='w', delete=False, prefix='slam_toolbox_params_', suffix='.yaml'
-            ) as tmp:
-                yaml.safe_dump(params_content, tmp)
-                merged_params_file = tmp.name
-        
-        except Exception as e:
-            from launch.actions import LogInfo
-            return [LogInfo(msg=[
-                'ERROR preparing SLAM Toolbox params: ', str(e)
-            ])]
+        with tempfile.NamedTemporaryFile(
+            mode='w', encoding='utf-8', delete=False,
+            prefix='slam_toolbox_params_', suffix='.yaml'
+        ) as merged_params:
+            yaml.safe_dump(params_content, merged_params)
 
-        # Include SLAM Toolbox with the (possibly merged) params file
-        return [
+        actions = [
+            Node(
+                package=package_name,
+                executable='slam_scan_relay.py',
+                output='screen',
+                parameters=[{
+                    'use_sim_time': use_sim_time,
+                    'input_topic': raw_scan,
+                    'output_topic': slam_scan,
+                    'mapping_range_m': float(slam_params['max_laser_range']),
+                }],
+            ),
             include_launch(
-                "slam_toolbox",
+                'slam_toolbox',
                 ['launch', 'online_async_launch.py'],
                 {
                     'use_sim_time': use_sim_time,
-                    'namespace': namespace,
-                    'slam_params_file': merged_params_file
-                }
-            )
+                    'slam_params_file': merged_params.name,
+                },
+            ),
         ]
+        if requested_namespace and not inherited_namespace:
+            return [GroupAction([PushROSNamespace(requested_namespace), *actions])]
+        return actions
 
     slam_toolbox = OpaqueFunction(function=_prepare_slam_params)
 
@@ -83,7 +88,7 @@ def generate_launch_description():
         DeclareLaunchArgument('map', default_value='', description='Path to serialized map file for SLAM Toolbox (optional)'),
 
         LogInfo(msg=[
-            '============ starting EKF + SLAM Toolbox LOCALIZER  namespace="', namespace,
+            '============ starting SLAM Toolbox LOCALIZER  namespace="', namespace,
             '"  use_sim_time=', use_sim_time,
             '  robot_model=', robot_model,
             '  map=', map_file
@@ -91,5 +96,3 @@ def generate_launch_description():
 
         slam_toolbox,
     ])
-
-
