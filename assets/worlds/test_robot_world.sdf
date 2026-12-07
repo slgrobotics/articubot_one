@@ -750,7 +750,7 @@
     </include -->
 
     <model name="pyramid">
-      <pose>3.0 5.0 0.0 0 0 0</pose>
+      <pose>13.289915 22.149859 0.0 0 0 0</pose>
 
       <link name="pyramid_link">
         <pose>0 0 0 0 0 0</pose>

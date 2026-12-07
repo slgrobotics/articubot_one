@@ -87,7 +87,7 @@ frontier_explorer:
     escape_enabled: true
 
     # Return to the recorded start pose once no frontiers remain.
-    return_to_start_on_complete: false
+    return_to_start_on_complete: true
 
     # "dp" optimizes traveling distance by comparing posibilities with limited depth. Increasing efficiency but adds extra CPU overhead.
     # "greedy" traverses the full MRTSP matrix one step at a time. Cost free.
@@ -103,10 +103,10 @@ frontier_explorer:
 
     # Replan while navigating if target-pose visible reveal gain for active goal is exhausted.
     # Disable if you are having performance issues.
-    goal_preemption_enabled: true
+    goal_preemption_enabled: false
 
     # Limit preemption attempts to the SLAM Toolbox map publish cadence.
-    goal_preemption_min_interval_s: 5.0
+    goal_preemption_min_interval_s: 10.0
 
     # Skip the active frontier goal if it becomes blocked.
     goal_skip_on_blocked_goal: true

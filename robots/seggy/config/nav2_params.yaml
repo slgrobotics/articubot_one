@@ -91,7 +91,7 @@ controller_server:
     progress_checker:
       plugin: "nav2_controller::SimpleProgressChecker"
       required_movement_radius: 0.5 # Default: 0.5 meters. A movement radius of 0.5 meters is a good threshold for determining if the robot has made sufficient progress
-      movement_time_allowance: 10.0 # Default: 10.0 seconds. If the robot doesn’t move the required radius within this time, it’s considered stuck. 
+      movement_time_allowance: 20.0 # Allow time for turns and short final approaches. Default: 10.0 seconds. If the robot doesn’t move the required radius within this time, it’s considered stuck. 
     # Goal checker parameters
     #precise_goal_checker:
     #  plugin: "nav2_controller::SimpleGoalChecker"
