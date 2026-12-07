@@ -67,7 +67,14 @@ frontier_explorer:
     map_processing_rate_hz: 1.0
 
     # Start via the control service after SLAM Toolbox and Nav2 are ready.
-    autostart: false
+    # Then start exploration:
+    #    ros2 run frontier_exploration_ros2 frontier_exploration_ctl start
+    # Stop exploration:
+    #    ros2 run frontier_exploration_ros2 frontier_exploration_ctl stop
+    #    ros2 run frontier_exploration_ros2 frontier_exploration_ctl stop -q
+    #autostart: false
+    # or - Start exploration immediately at launch.
+    autostart: true
 
     # Keep the optional runtime control service available for manual stop/start flows.
     control_service_enabled: true
