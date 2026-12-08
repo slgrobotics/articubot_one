@@ -35,10 +35,12 @@ def generate_launch_description():
         respawn=True,
         respawn_delay=10,
         parameters=[
+          {'use_sim_time': use_sim_time},
           {'product_name': 'LDLiDAR_LD14P'},  # LDLiDAR_LD14P setting works for LD-19P LIDAR
           {'laser_scan_topic_name': 'scan'},
           {'range_min': 0.1},
           {'range_max': 12.0},
+          {'beam_count_tolerance': 5},
           {'point_cloud_2d_topic_name': 'pointcloud2d'},
           {'frame_id': 'laser_frame'},
           {'port_name': '/dev/ttyUSBLDR'},

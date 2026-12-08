@@ -39,6 +39,7 @@ def generate_launch_description():
           {'laser_scan_topic_name': 'scan'},
           {'range_min': 0.1},
           {'range_max': 12.0},
+          {'beam_count_tolerance': 5},
           {'point_cloud_2d_topic_name': 'pointcloud2d'},
           {'frame_id': 'laser_frame'},
           {'port_name': '/dev/ttyUSBLDR'},
@@ -48,7 +49,10 @@ def generate_launch_description():
           # Fido has a vertical bar behind the LiDAR, so we crop angles around 180 degrees:
           {'enable_angle_crop_func': True},
           {'angle_crop_min': 170.0},
-          {'angle_crop_max': 190.0}
+          {'angle_crop_max': 190.0},
+          {'min_intensity': 0},
+          {'do_filtering': False},
+          {'do_triplets': False},
         ]
     )
 

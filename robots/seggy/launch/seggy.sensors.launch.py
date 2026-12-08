@@ -40,12 +40,19 @@ def generate_launch_description():
           {'laser_scan_topic_name': 'scan'},
           {'range_min': 0.1},
           {'range_max': 12.0},
+          {'beam_count_tolerance': 5},
           {'point_cloud_2d_topic_name': 'pointcloud2d'},
           {'frame_id': 'laser_frame'},
           {'port_name': '/dev/ttyUSBLDR'},
           {'serial_baudrate' : 115200},
           {'limit_scan_rate': 0.0},     # 0 = no limit, to allow the LIDAR to run at its maximum speed of ~10 Hz.
           {'laser_scan_dir': True},
+          {'enable_angle_crop_func': False},
+          {'angle_crop_min': 0.0},
+          {'angle_crop_max': 0.0},
+          {'min_intensity': 0},
+          {'do_filtering': False},
+          {'do_triplets': False},
           # Seggy has a vertical bar behind the LiDAR, so we can crop ~18 degrees around 180 degrees:
           #{'enable_angle_crop_func': True},
           #{'angle_crop_min': 171.0},
@@ -64,10 +71,12 @@ def generate_launch_description():
         respawn=True,
         respawn_delay=10,
         parameters=[
+          {'use_sim_time': use_sim_time},
           {'product_name': 'LDLiDAR_LD14P'},  # LDLiDAR_LD14P setting works for FHL-LD19 LIDAR
           {'laser_scan_topic_name': 'scan'},
           {'range_min': 0.1},
           {'range_max': 12.0},
+          {'beam_count_tolerance': 5},
           {'point_cloud_2d_topic_name': 'pointcloud2d'},
           {'frame_id': 'laser_frame'},
           {'port_name': '/dev/ttyUSBLDR'},
