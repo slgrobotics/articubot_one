@@ -14,7 +14,25 @@ Back to [Main Project Home](https://github.com/slgrobotics/articubot_one/wiki)
 
 ## What is this feature for?
 
-A lidar beam can travel across an open area without hitting anything. SLAM Toolbox usually skips those readings, leaving parts of the floor marked as unknown. This relay gives SLAM Toolbox a way to trace the clear part of those beams. For example, Seggy can fill in an unknown patch beside it when its lidar points out into the open test world.
+> A lidar beam can travel across an open area without hitting anything. SLAM Toolbox usually skips those readings,
+> leaving parts of the floor marked as unknown. This relay gives SLAM Toolbox a way to trace the clear part of those beams.
+
+When a LiDAR beam detects no obstacle within its measuring range, the driver or simulator can report positive infinity (`.inf`) on `/scan`.
+That reading provides evidence of open space along the beam within the sensor's usable range.
+SLAM Toolbox skips infinite readings when building `/map`, so cells seen only by those beams can remain unknown.
+- [SLAM Toolbox ray tracing](https://github.com/SteveMacenski/slam_toolbox/blob/ros2/lib/karto_sdk/include/karto_sdk/Karto.h#L5787-L5817)
+
+Nav2's global planner uses the global costmap, whose static layer gets its occupancy data from `/map`.
+Nav2's obstacle and voxel layers can also use `/scan` directly for clearing when `inf_is_valid` is enabled.
+Whether the planner can cross unknown cells depends on its configuration.
+Seggy enables `allow_unknown`.
+- [Nav2 obstacle layer](https://ros-navigation.github.io/mkdocs.nav2.org/lyrical/configuration_and_development/configuration_guide/core_servers/costmap_2d/costmap_plugins/obstacle/)
+- [Seggy Nav2 settings](https://github.com/slgrobotics/articubot_one/blob/lyrical/robots/seggy/config/nav2_params.yaml)
+
+Frontier exploration is particularly sensitive to those unknown cells because it picks goal candidates along the boundary
+between known free space and unknown space. If the map leaves open areas unknown, the explorer can miss usable goals.
+The scan relay gives SLAM Toolbox finite readings it can trace as free space up to the configured mapping range.
+For example, Seggy can fill in an unknown patch beside it when its LiDAR points out into the open test world.
 
 ## Run and verify
 
