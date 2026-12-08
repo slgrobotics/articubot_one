@@ -37,6 +37,8 @@ def generate_launch_description():
           {'use_sim_time': use_sim_time},
           {'product_name': 'LDLiDAR_LD14'},
           {'laser_scan_topic_name': 'scan'},
+          {'range_min': 0.1},
+          {'range_max': 12.0},
           {'point_cloud_2d_topic_name': 'pointcloud2d'},
           {'frame_id': 'laser_frame'},
           {'port_name': '/dev/ttyUSBLDR'},
