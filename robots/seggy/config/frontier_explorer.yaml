@@ -5,7 +5,7 @@
 
 frontier_explorer:
   ros__parameters:
-    use_sim_time: true
+    #use_sim_time: true
 
     # --------------- TOPICS --------------- #
 
