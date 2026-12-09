@@ -256,7 +256,7 @@ local_costmap:
           clearing: True # Default: False. "True" allows the obstacle layer to clear free space in the costmap based on laser data.
           marking: True # allow the obstacle layer to mark obstacles in the costmap.
           data_type: "LaserScan"
-          inf_is_valid: true
+          inf_is_valid: true  # "true" lets Nav2 clear a stale obstacle when the LiDAR looks in that direction again and sees no return (+Inf).
           raytrace_max_range: 12.0 # Half or more of maximum lidar data range
           raytrace_min_range: 0.35 # Lidar is detecting robot elements as obstacles and populating the costmap around the robot; set param >0.0
           obstacle_max_range: 9.0  # Half or more of maximum lidar data range
@@ -331,7 +331,7 @@ global_costmap:
           clearing: True # Default: False. True allows the obstacle layer to clear free space in the costmap based on laser scan data.
           marking: True # Default: True - allows the obstacle layer to mark obstacles in the costmap based on laser scan data.
           data_type: "LaserScan"
-          inf_is_valid: true
+          inf_is_valid: true  # "true" lets Nav2 clear a stale obstacle when the LiDAR looks in that direction again and sees no return (+Inf).
           raytrace_max_range: 12.0 # Maximum lidar data range
           raytrace_min_range: 0.35 # Lidar is detecting robot elements as obstacles and populating the costmap around the robot; set param >0.0
           obstacle_max_range: 9.0  # Quarter or more of maximum lidar data range
