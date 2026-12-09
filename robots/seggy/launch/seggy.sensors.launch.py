@@ -176,7 +176,7 @@ def generate_launch_description():
 
     # Arducam camera on Raspberry Pi 4 with the Raspberry Pi Camera Module v2.1 (Sony IMX219)
     # using GStreamer and the Ubuntu 24/26 libcamera stack
-    # see https://github.com/slgrobotics/camera_publisher
+    # see https://github.com/slgrobotics/camera_publisher and robots/seggy/config/camera_arducam.yaml
     camera_publisher_gs_node = Node(
         package='cv_basics',
         namespace=namespace,

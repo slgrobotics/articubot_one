@@ -1,3 +1,13 @@
+#
+# Copied from https://github.com/slgrobotics/camera_publisher
+#
+# Seggy has an Arducam camera, which is a Sony IMX219 sensor with a fisheye lens.
+# The camera is connected to the Raspberry Pi 4 via the MIPI CSI interface.
+# The libcamera stack on Ubuntu 26 doesn't work with ROS Lyrical yet, but GStreamer does.
+#
+# See robots/seggy/launch/seggy.sensors.launch.py
+#
+
 # A very basic webcam publisher node for workstation using standard OpenCV backend
 webcam_publisher_raw:
   ros__parameters:
