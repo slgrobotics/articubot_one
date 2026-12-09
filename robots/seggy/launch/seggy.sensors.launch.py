@@ -170,11 +170,30 @@ def generate_launch_description():
         parameters=[{'use_sim_time': use_sim_time}],
     )
 
+    camera_params_file = PathJoinSubstitution([
+            FindPackageShare(package_name), 'robots', robot_model, 'config', 'camera_arducam.yaml'
+        ])
+
+    # Arducam camera on Raspberry Pi 4 with the Raspberry Pi Camera Module v2.1 (Sony IMX219)
+    # using GStreamer and the Ubuntu 24/26 libcamera stack
+    # see https://github.com/slgrobotics/camera_publisher
+    camera_publisher_gs_node = Node(
+        package='cv_basics',
+        namespace=namespace,
+        executable='img_publisher_gs',
+        name='camera_publisher_gs',
+        output='screen',
+        parameters=[
+            camera_params_file,
+        ],
+    )
+
     return LaunchDescription([
         #ldlidar_node_ld14,
         ldlidar_node_ld19,
         bno08x_driver_node,
         ekf_imu_odom,
+        camera_publisher_gs_node,
         #oakd_camera,
         #face_gesture_sensor,
         #perception_adapter

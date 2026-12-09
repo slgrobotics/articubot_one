@@ -1,0 +1,32 @@
+# A very basic webcam publisher node for workstation using standard OpenCV backend
+webcam_publisher_raw:
+  ros__parameters:
+    none: none # no parameters for this node, it just publishes raw images from the webcam
+
+# Webcam publisher node for workstation using standard OpenCV backend
+webcam_publisher:
+  ros__parameters:
+    image_size: 800x600
+    fps: 20
+    frame_id: camera_link_optical
+
+# Raspberry Pi 4 with the Raspberry Pi Camera Module v2.1 (Sony IMX219)
+# using GStreamer and the Ubuntu 24/26 libcamera stack
+camera_publisher_gs:
+  ros__parameters:
+    camera_name: '/base/axi/pcie@1000120000/rp1/i2c@80000/imx219@10'  # Find camera names with: gst-device-monitor-1.0 Video 2>/dev/null | grep name
+    image_size: 800x600   # fish eye camera, so 800x600 is the native resolution
+    #image_size: 640x480  # cropped to 640x480 for faster processing
+    fps: 5
+    frame_id: camera_link_optical
+
+# Synchronized camera info publisher for the above camera publishers
+fake_camera_info_node:
+  ros__parameters:
+    camera_fov: "92.0,76.0" 
+    input_topic: /camera_0/camera/image_raw/compressed
+    input_type: compressed
+    output_topic: camera/image_raw
+    output_type: raw
+    camera_info_topic: camera/camera_info  # synchronized output with camera image
+    frame_id: camera_link_optical
