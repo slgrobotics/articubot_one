@@ -1492,5 +1492,52 @@
       </link>
     </model>
 
+    <!-- Keep-in boundary centerline matches keepout_test_patrol_world.yaml. -->
+    <model name="patrol_keep_in_boundary">
+      <static>true</static>
+      <link name="paint">
+        <visual name="south">
+          <pose>8.11758 -11.23487 0.002 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry><box><size>41.26484 0.30 0.002</size></box></geometry>
+          <material>
+            <ambient>1 0 0 1</ambient>
+            <diffuse>1 0 0 1</diffuse>
+            <emissive>0.3 0 0 1</emissive>
+          </material>
+        </visual>
+        <visual name="east">
+          <pose>28.60000 3.615065 0.002 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry><box><size>0.30 29.39987 0.002</size></box></geometry>
+          <material>
+            <ambient>1 0 0 1</ambient>
+            <diffuse>1 0 0 1</diffuse>
+            <emissive>0.3 0 0 1</emissive>
+          </material>
+        </visual>
+        <visual name="north">
+          <pose>8.11758 18.46500 0.002 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry><box><size>41.26484 0.30 0.002</size></box></geometry>
+          <material>
+            <ambient>1 0 0 1</ambient>
+            <diffuse>1 0 0 1</diffuse>
+            <emissive>0.3 0 0 1</emissive>
+          </material>
+        </visual>
+        <visual name="west">
+          <pose>-12.36484 3.615065 0.002 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry><box><size>0.30 29.39987 0.002</size></box></geometry>
+          <material>
+            <ambient>1 0 0 1</ambient>
+            <diffuse>1 0 0 1</diffuse>
+            <emissive>0.3 0 0 1</emissive>
+          </material>
+        </visual>
+      </link>
+    </model>
+
   </world>
 </sdf>

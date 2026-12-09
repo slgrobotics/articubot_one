@@ -235,6 +235,13 @@ local_costmap:
 
       #plugins: ["voxel_layer", "range_sensor_layer", "denoise_layer", "inflation_layer"] # order matters here. “static_layer” is not needed for the local costmap.
       plugins: ["voxel_layer", "denoise_layer", "inflation_layer"] # less "range_sensor_layer" here, as it is not very reliable on Dragger.
+      filters: ["keepout_filter"]
+
+      keepout_filter:
+        plugin: "nav2_costmap_2d::KeepoutFilter"
+        enabled: true
+        filter_info_topic: "keepout_costmap_filter_info"
+        override_lethal_cost: false
 
       voxel_layer:
         # -- Using voxel layer, as in original example:
@@ -313,6 +320,13 @@ global_costmap:
       resolution: 0.05 # Default: 0.1
       track_unknown_space: true # Default: False. True to distinguish between free, occupied, and unknown space
       plugins: ["static_layer", "obstacle_layer", "inflation_layer"] # no "range_sensor_layer" here, it is for obstacle avoidance and local costmap
+      filters: ["keepout_filter"]
+
+      keepout_filter:
+        plugin: "nav2_costmap_2d::KeepoutFilter"
+        enabled: true
+        filter_info_topic: "keepout_costmap_filter_info"
+        override_lethal_cost: false
 
       static_layer:
         plugin: "nav2_costmap_2d::StaticLayer"

@@ -68,6 +68,10 @@ def generate_launch_description():
             'use_sim_time': use_sim_time,
             'namespace': namespace,
             'localizer': localizer_type,
+            'robot_model': robot_model,
+            'slam_launch_file': PathJoinSubstitution([
+                FindPackageShare(package_name), 'launch', 'localizers', 'slam_toolbox_loc.launch.py'
+            ]),
             'cartographer_config_dir': cartographer_config_dir,
             'configuration_basename': configuration_basename,
             'map': map_file,

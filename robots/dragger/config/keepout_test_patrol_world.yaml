@@ -1,0 +1,18 @@
+world: pretty_lawn
+# X and Y are Gazebo ENU world coordinates in meters. Convert WGS84 vertices
+# into the current SLAM map frame before passing them to the Vector Object Server.
+world_origin:
+  latitude: 33.199840
+  longitude: -86.299795
+  elevation_m: 150.0
+  heading_deg: 0.0
+
+keep_in_polygon:
+  # Counterclockwise, starting at the southwest corner. The last edge closes
+  # back to the first vertex. The polygon follows the red paint centerline.
+  # Bounds include obstacle footprints and patrol markers, plus 3 m per side.
+  vertices:
+    - {x: -12.36484, y: -11.23487, latitude: 33.199738703332, longitude: -86.299927606973}
+    - {x: 28.60000, y: -11.23487, latitude: 33.199738703024, longitude: -86.299488278729}
+    - {x: 28.60000, y: 18.46500, latitude: 33.200006485005, longitude: -86.299488277796}
+    - {x: -12.36484, y: 18.46500, latitude: 33.200006485312, longitude: -86.299927607377}
