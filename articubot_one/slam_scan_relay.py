@@ -1,9 +1,8 @@
-#!/usr/bin/env python3
 """Publish lidar scans with no-return rays that SLAM Toolbox can trace.
 
 Run from a sourced Articubot One workspace with a LaserScan publisher on /scan.
 
-    ros2 run articubot_one slam_scan_relay.py --ros-args -p mapping_range_m:=11.9
+    ros2 run articubot_one run_slam_scan_relay.py --ros-args -p mapping_range_m:=11.9
 
 The node publishes on /scan_slam. Positive infinity becomes a finite reading
 just beyond the mapping range when the scan's advertised limits allow it.

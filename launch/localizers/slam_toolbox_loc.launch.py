@@ -57,7 +57,7 @@ def generate_launch_description():
         actions = [
             Node(
                 package=package_name,
-                executable='slam_scan_relay.py',
+                executable='run_slam_scan_relay.py',
                 output='screen',
                 parameters=[{
                     'use_sim_time': use_sim_time,

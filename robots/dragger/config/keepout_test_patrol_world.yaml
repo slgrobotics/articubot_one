@@ -16,3 +16,7 @@ keep_in_polygon:
     - {x: 28.60000, y: -11.23487, latitude: 33.199738703024, longitude: -86.299488278729}
     - {x: 28.60000, y: 18.46500, latitude: 33.200006485005, longitude: -86.299488277796}
     - {x: -12.36484, y: 18.46500, latitude: 33.200006485312, longitude: -86.299927607377}
+
+keepout_mask_publisher:
+  coordinate_mode: "gps"  # "xy" for indoors
+  update_rate_hz: 2.0  # Refresh the mask using the current GPS-to-map transform.
