@@ -108,6 +108,7 @@ def generate_launch_description():
         {
             'namespace': namespace,
             'use_sim_time': use_sim_time,
+            'imu_reports_true_north': use_sim_time,  # Gazebo IMU reports true North, real IMU - magnetic.
             'orientation_config_filepath': LaunchConfiguration('orientation_config_filepath'),
              'use_map_orientation_estimator': LaunchConfiguration('use_map_orientation_estimator'),
             'robot_model': robot_model,

@@ -6,8 +6,9 @@ Includes the generic launch/localizers.launch.py with dragger defaults.
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, LogInfo
 from launch.conditions import IfCondition
-from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
+from launch.substitutions import IfElseSubstitution, LaunchConfiguration, PathJoinSubstitution
 from launch_ros.substitutions import FindPackageShare
+from nav2_common.launch import RewrittenYaml
 from articubot_one.launch_utils.helpers import include_launch, namespace_wrap
 
 
@@ -16,12 +17,28 @@ def generate_launch_description():
 
     namespace = LaunchConfiguration('namespace', default='')
     use_sim_time = LaunchConfiguration('use_sim_time', default='false')
+    imu_reports_true_north = LaunchConfiguration('imu_reports_true_north') # Gazebo IMU reports true North, real IMU - magnetic.
     cartographer_config_dir = LaunchConfiguration('cartographer_config_dir')
     configuration_basename = LaunchConfiguration('configuration_basename')
     robot_model = LaunchConfiguration('robot_model', default='dragger')
     map_file = LaunchConfiguration('map', default='') # can be '' for empty map
     localizer_type = LaunchConfiguration('localizer_type', default='map_server')
     rtabmap_enabled = LaunchConfiguration('rtabmap_enabled', default='false')
+
+    navsat_params_file = PathJoinSubstitution([
+        FindPackageShare(package_name), 'robots', robot_model, 'config',
+        'navsat_transform.yaml'
+    ])
+    # Gazebo's IMU already reports true ENU yaw, so zero the magnetic declination for Gazebo.
+    navsat_ekf_params_file = IfElseSubstitution(
+        imu_reports_true_north,
+        if_value=RewrittenYaml(
+            source_file=navsat_params_file,
+            param_rewrites={'magnetic_declination_radians': '0.0'},
+            convert_types=True,
+        ),
+        else_value=navsat_params_file,
+    )
 
     # ==========================
     #
@@ -69,10 +86,7 @@ def generate_launch_description():
             'namespace': namespace,
             'localizer': localizer_type,
             'robot_model': robot_model,
-            'navsat_ekf_params_file': PathJoinSubstitution([
-                FindPackageShare(package_name), 'robots', robot_model, 'config',
-                'navsat_transform.yaml'
-            ]),
+            'navsat_ekf_params_file': navsat_ekf_params_file,
             'slam_launch_file': PathJoinSubstitution([
                 FindPackageShare(package_name), 'launch', 'localizers', 'slam_toolbox_loc.launch.py'
             ]),
@@ -123,6 +137,10 @@ def generate_launch_description():
         
         DeclareLaunchArgument('namespace', default_value=''),
         DeclareLaunchArgument('use_sim_time', default_value='false'),
+        DeclareLaunchArgument(
+            'imu_reports_true_north', default_value='false',
+            description='True: use zero magnetic declination (i.e. for the Gazebo ENU IMU), set false for a real IMU reporting magnetic North'
+        ),
         DeclareLaunchArgument('robot_model', default_value='dragger'),
 
         DeclareLaunchArgument(
