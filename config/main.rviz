@@ -5,7 +5,6 @@ Panels:
     Property Tree Widget:
       Expanded:
         - /LaserScan1/Topic1
-        - /Image1
         - /WiFi Costmap1/Topic1
         - /WiFi Heat Markers1/Topic1
         - /WiFi Heat dBm1/Topic1
@@ -61,13 +60,17 @@ Visualization Manager:
           Value: true
         base_link:
           Value: true
+        camera_link:
+          Value: true
+        camera_link_optical:
+          Value: true
         camera_oakd_link:
           Value: true
         camera_oakd_link_optical:
           Value: true
-        camera_oakd_mount_link:
-          Value: true
         chassis_link:
+          Value: true
+        gps_link:
           Value: true
         imu_link:
           Value: true
@@ -79,29 +82,21 @@ Visualization Manager:
           Value: true
         map:
           Value: true
-        oak:
-          Value: true
-        oak_imu_frame:
-          Value: true
-        oak_left_camera_frame:
-          Value: true
-        oak_left_camera_optical_frame:
-          Value: true
-        oak_model_origin:
-          Value: true
-        oak_rgb_camera_frame:
-          Value: true
-        oak_rgb_camera_optical_frame:
-          Value: true
-        oak_right_camera_frame:
-          Value: true
-        oak_right_camera_optical_frame:
-          Value: true
         odom:
           Value: true
         right_caster_wheel:
           Value: true
         right_wheel:
+          Value: true
+        sonar_B_L_frame:
+          Value: true
+        sonar_B_R_frame:
+          Value: true
+        sonar_F_L_frame:
+          Value: true
+        sonar_F_R_frame:
+          Value: true
+        utm:
           Value: true
       Marker Scale: 1
       Name: TF
@@ -115,23 +110,13 @@ Visualization Manager:
               base_footprint:
                 {}
               chassis_link:
+                camera_link:
+                  camera_link_optical:
+                    {}
                 camera_oakd_link:
                   camera_oakd_link_optical:
-                    oak:
-                      oak_imu_frame:
-                        {}
-                      oak_left_camera_frame:
-                        oak_left_camera_optical_frame:
-                          {}
-                      oak_model_origin:
-                        {}
-                      oak_rgb_camera_frame:
-                        oak_rgb_camera_optical_frame:
-                          {}
-                      oak_right_camera_frame:
-                        oak_right_camera_optical_frame:
-                          {}
-                camera_oakd_mount_link:
+                    {}
+                gps_link:
                   {}
                 imu_link:
                   {}
@@ -145,6 +130,16 @@ Visualization Manager:
                   {}
                 right_wheel:
                   {}
+                sonar_B_L_frame:
+                  {}
+                sonar_B_R_frame:
+                  {}
+                sonar_F_L_frame:
+                  {}
+                sonar_F_R_frame:
+                  {}
+          utm:
+            {}
       Update Interval: 0
       Value: true
     - Alpha: 1
@@ -175,6 +170,15 @@ Visualization Manager:
           Show Axes: false
           Show Trail: false
           Value: true
+        camera_link:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
+        camera_link_optical:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
         camera_oakd_link:
           Alpha: 1
           Show Axes: false
@@ -184,12 +188,12 @@ Visualization Manager:
           Alpha: 1
           Show Axes: false
           Show Trail: false
-        camera_oakd_mount_link:
+        chassis_link:
           Alpha: 1
           Show Axes: false
           Show Trail: false
           Value: true
-        chassis_link:
+        gps_link:
           Alpha: 1
           Show Axes: false
           Show Trail: false
@@ -214,49 +218,32 @@ Visualization Manager:
           Show Axes: false
           Show Trail: false
           Value: true
-        oak:
-          Alpha: 1
-          Show Axes: false
-          Show Trail: false
-        oak_imu_frame:
-          Alpha: 1
-          Show Axes: false
-          Show Trail: false
-        oak_left_camera_frame:
-          Alpha: 1
-          Show Axes: false
-          Show Trail: false
-        oak_left_camera_optical_frame:
-          Alpha: 1
-          Show Axes: false
-          Show Trail: false
-        oak_model_origin:
-          Alpha: 1
-          Show Axes: false
-          Show Trail: false
-          Value: true
-        oak_rgb_camera_frame:
-          Alpha: 1
-          Show Axes: false
-          Show Trail: false
-        oak_rgb_camera_optical_frame:
-          Alpha: 1
-          Show Axes: false
-          Show Trail: false
-        oak_right_camera_frame:
-          Alpha: 1
-          Show Axes: false
-          Show Trail: false
-        oak_right_camera_optical_frame:
-          Alpha: 1
-          Show Axes: false
-          Show Trail: false
         right_caster_wheel:
           Alpha: 1
           Show Axes: false
           Show Trail: false
           Value: true
         right_wheel:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
+        sonar_B_L_frame:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
+        sonar_B_R_frame:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
+        sonar_F_L_frame:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
+        sonar_F_R_frame:
           Alpha: 1
           Show Axes: false
           Show Trail: false
@@ -284,9 +271,9 @@ Visualization Manager:
       Enabled: true
       Invert Rainbow: false
       Max Color: 0; 255; 0
-      Max Intensity: 0.46012455224990845
+      Max Intensity: 5.016120433807373
       Min Color: 255; 0; 0
-      Min Intensity: -7.7785115242004395
+      Min Intensity: -3.071160316467285
       Name: LaserScan
       Position Transformer: XYZ
       Selectable: true
@@ -308,7 +295,7 @@ Visualization Manager:
       Max Value: 1
       Median window: 5
       Min Value: 0
-      Name: Image
+      Name: Camera Image
       Normalize Range: true
       Topic:
         Depth: 5
@@ -981,6 +968,29 @@ Visualization Manager:
         Reliability Policy: Reliable
         Value: /wifi_heat_text_markers
       Value: true
+    - Alpha: 0.699999988079071
+      Binary representation: false
+      Binary threshold: 100
+      Class: rviz_default_plugins/Map
+      Color Scheme: map
+      Draw Behind: false
+      Enabled: true
+      Name: Keepout Map
+      Topic:
+        Depth: 5
+        Durability Policy: Volatile
+        Filter size: 10
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Value: /keepout_filter_mask
+      Update Topic:
+        Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Value: /keepout_filter_mask_updates
+      Use Timestamp: false
+      Value: true
   Enabled: true
   Global Options:
     Background Color: 48; 48; 48
@@ -1051,16 +1061,16 @@ Visualization Manager:
       Yaw: 2.107382297515869
     Saved: ~
 Window Geometry:
+  Camera Image:
+    collapsed: false
   Displays:
     collapsed: false
   Height: 2552
   Hide Left Dock: false
   Hide Right Dock: false
-  Image:
-    collapsed: false
   Navigation 2:
     collapsed: false
-  QMainWindow State: 000000ff00000000fd0000000400000000000003f00000095afc020000000cfb0000001200530065006c0065006300740069006f006e00000001e10000009b000000b100fffffffb0000001e0054006f006f006c002000500072006f007000650072007400690065007302000001ed000001df00000185000000a3fb000000120056006900650077007300200054006f006f02000001df000002110000018500000122fb000000200054006f006f006c002000500072006f0070006500720074006900650073003203000002880000011d000002210000017afb000000100044006900730070006c006100790073010000006f0000023d0000018400fffffffb0000002000730065006c0065006300740069006f006e00200062007500660066006500720200000138000000aa0000023a00000294fb00000014005700690064006500530074006500720065006f02000000e6000000d2000003ee0000030bfb0000000c004b0069006e0065006300740200000186000001060000030c00000261fb0000000c00430061006d00650072006101000002dd000000e80000000000000000fb0000000a0049006d00610067006501000002b80000026c0000002700fffffffb000000220053006c0061006d0054006f006f006c0062006f00780050006c007500670069006e0000000232000002f1000002f100fffffffb00000018004e0061007600690067006100740069006f006e002000320100000530000004990000049900ffffff000000010000017c0000095afc0200000003fb0000001e0054006f006f006c002000500072006f00700065007200740069006500730100000041000000780000000000000000fb0000000a00560069006500770073010000006f0000095a0000013500fffffffb0000001200530065006c0065006300740069006f006e010000025a000000b200000000000000000000000200000490000000a9fc0100000001fb0000000a00560069006500770073030000004e00000080000002e10000019700000003000004420000003efc0100000002fb0000000800540069006d00650100000000000004420000000000000000fb0000000800540069006d006501000000000000045000000000000000000000092c0000095a00000004000000040000000800000008fc0000000100000002000000010000000a0054006f006f006c00730100000000ffffffff0000000000000000
+  QMainWindow State: 000000ff00000000fd0000000400000000000003f00000095afc020000000cfb0000001200530065006c0065006300740069006f006e00000001e10000009b000000b100fffffffb0000001e0054006f006f006c002000500072006f007000650072007400690065007302000001ed000001df00000185000000a3fb000000120056006900650077007300200054006f006f02000001df000002110000018500000122fb000000200054006f006f006c002000500072006f0070006500720074006900650073003203000002880000011d000002210000017afb000000100044006900730070006c006100790073010000006f0000023d0000018400fffffffb0000002000730065006c0065006300740069006f006e00200062007500660066006500720200000138000000aa0000023a00000294fb00000014005700690064006500530074006500720065006f02000000e6000000d2000003ee0000030bfb0000000c004b0069006e0065006300740200000186000001060000030c00000261fb0000000c00430061006d00650072006101000002dd000000e80000000000000000fb0000001800430061006d00650072006100200049006d00610067006501000002b80000026c0000002700fffffffb000000220053006c0061006d0054006f006f006c0062006f00780050006c007500670069006e0000000232000002f1000002f100fffffffb00000018004e0061007600690067006100740069006f006e002000320100000530000004990000049900ffffff000000010000017c0000095afc0200000003fb0000001e0054006f006f006c002000500072006f00700065007200740069006500730100000041000000780000000000000000fb0000000a00560069006500770073010000006f0000095a0000013500fffffffb0000001200530065006c0065006300740069006f006e010000025a000000b200000000000000000000000200000490000000a9fc0100000001fb0000000a00560069006500770073030000004e00000080000002e10000019700000003000004420000003efc0100000002fb0000000800540069006d00650100000000000004420000000000000000fb0000000800540069006d006501000000000000045000000000000000000000092c0000095a00000004000000040000000800000008fc0000000100000002000000010000000a0054006f006f006c00730100000000ffffffff0000000000000000
   Selection:
     collapsed: false
   SlamToolboxPlugin:
