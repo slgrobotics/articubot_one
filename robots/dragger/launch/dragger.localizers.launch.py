@@ -69,6 +69,10 @@ def generate_launch_description():
             'namespace': namespace,
             'localizer': localizer_type,
             'robot_model': robot_model,
+            'navsat_ekf_params_file': PathJoinSubstitution([
+                FindPackageShare(package_name), 'robots', robot_model, 'config',
+                'navsat_transform.yaml'
+            ]),
             'slam_launch_file': PathJoinSubstitution([
                 FindPackageShare(package_name), 'launch', 'localizers', 'slam_toolbox_loc.launch.py'
             ]),

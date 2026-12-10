@@ -237,6 +237,7 @@ local_costmap:
       plugins: ["voxel_layer", "denoise_layer", "inflation_layer"] # less "range_sensor_layer" here, as it is not very reliable on Dragger.
       filters: ["keepout_filter"]
 
+      # see launch/keepout_mask_publisher.launch.py
       keepout_filter:
         plugin: "nav2_costmap_2d::KeepoutFilter"
         enabled: true
@@ -322,6 +323,7 @@ global_costmap:
       plugins: ["static_layer", "obstacle_layer", "inflation_layer"] # no "range_sensor_layer" here, it is for obstacle avoidance and local costmap
       filters: ["keepout_filter"]
 
+      # see launch/keepout_mask_publisher.launch.py
       keepout_filter:
         plugin: "nav2_costmap_2d::KeepoutFilter"
         enabled: true
