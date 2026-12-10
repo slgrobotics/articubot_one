@@ -50,7 +50,7 @@ def generate_launch_description():
           {'enable_angle_crop_func': False},
           {'angle_crop_min': 135.0},
           {'angle_crop_max': 225.0},
-          {'min_intensity': 45},
+          {'min_intensity': 10},
           {'do_filtering': False},
           {'do_triplets': False}
         ]
