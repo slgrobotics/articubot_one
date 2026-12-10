@@ -27,9 +27,8 @@ from launch_ros.actions import LifecycleNode, Node
 #
 # Generate a launch description for robot_localization dual EKF with navsat (GNSS) transform node
 #
-# Use robot-specific configuration file from robots/<robot_model>/config/dual_ekf_navsat_transform_params_file.yaml
-# and robots/<robot_model>/config/navsat_transform.yaml
-# (typically specifies wheels odometry IMU inputs and GNSS coordinates to fuse for better odometry)
+# Load ekf_odom_params.yaml, ekf_navsat_params.yaml, and navsat_transform.yaml
+# from robots/<robot_model>/config/.
 #
 # Example usage (see dragger.localizers.launch.py):
 #    navsat_localizer = IncludeLaunchDescription(

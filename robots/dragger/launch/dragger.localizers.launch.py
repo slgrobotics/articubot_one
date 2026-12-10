@@ -30,7 +30,7 @@ def generate_launch_description():
         'navsat_transform.yaml'
     ])
     # Gazebo's IMU already reports true ENU yaw, so zero the magnetic declination for Gazebo.
-    navsat_ekf_params_file = IfElseSubstitution(
+    navsat_transform_params_file = IfElseSubstitution(
         imu_reports_true_north,
         if_value=RewrittenYaml(
             source_file=navsat_params_file,
@@ -86,7 +86,7 @@ def generate_launch_description():
             'namespace': namespace,
             'localizer': localizer_type,
             'robot_model': robot_model,
-            'navsat_ekf_params_file': navsat_ekf_params_file,
+            'navsat_transform_params_file': navsat_transform_params_file,
             'slam_launch_file': PathJoinSubstitution([
                 FindPackageShare(package_name), 'launch', 'localizers', 'slam_toolbox_loc.launch.py'
             ]),
