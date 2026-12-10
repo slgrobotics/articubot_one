@@ -28,7 +28,6 @@ install(
 # Install robot utilities
 install(PROGRAMS
   scripts/run_battery_state_compat.py
-  scripts/run_keepout_mask_publisher.py
   scripts/run_slam_scan_relay.py
   scripts/patrol_rotate_at_stop.py
   scripts/patrol_wait_at_stop.py
