@@ -1,3 +1,13 @@
+#
+# Run with the robot's SLAM and localization stack sourced and running, then start publisher with:
+#
+#     ros2 launch keepout_mask_publisher keepout_mask_publisher.launch.py use_sim_time:=true \
+#           polygon_file:=$HOME/robot_ws/src/articubot_one/robots/dragger/config/keepout_test_patrol_world.yaml
+#
+# The server publishes keepout_filter_mask when the map and coordinates are ready.
+#
+# See https://github.com/slgrobotics/keepout_mask_publisher
+
 world: pretty_lawn
 # X and Y are Gazebo ENU world coordinates in meters. Convert WGS84 vertices
 # into the current SLAM map frame before passing them to the Vector Object Server.
