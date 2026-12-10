@@ -258,8 +258,8 @@ def generate_launch_description():
 
     # Localizers are run with a delay to allow the IMU and odometry to stabilize
     # Navigation stack is run with a further delay to allow the map to stabilize
-    loc_delay = 18.0    # seconds
-    nav_delay = 25.0
+    loc_delay = 20.0    # seconds
+    nav_delay = 30.0
     survey_delay = 40.0  # seconds - after navigation is running, we can start wifi survey
 
     delayed_loc = delayed_include(loc_delay, "LOCALIZERS", localizers_include)
@@ -288,8 +288,8 @@ def generate_launch_description():
         delayed_nav,
         # Make sure the correct branch of the Wi-Fi survey is cloned and built in ~/robot_ws/src/wifi_logger_visualizer
         # only one of these two will be included, based on wifi_version launch argument:
-        delayed_wifi_survey,
-        delayed_wifi_survey_v2,
+        #delayed_wifi_survey,
+        #delayed_wifi_survey_v2,
     ])
 
     # -------------------------------------------------------
