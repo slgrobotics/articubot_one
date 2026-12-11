@@ -31,7 +31,7 @@ slam_toolbox:
 
     map_frame: map
     base_frame: base_footprint
-    scan_topic: /scan # Raw input to the SLAM scan relay when using the Articubot wrapper.
+    scan_topic: scan  # Can be raw input to the SLAM scan relay when using the Articubot wrapper.
     use_map_saver: true
     mode: mapping #localization
 
