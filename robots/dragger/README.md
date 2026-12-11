@@ -68,9 +68,8 @@ The raster is entirely free space, with 600 × 600 cells at 0.25 m per cell and 
 [Dragger launch](https://github.com/slgrobotics/articubot_one/blob/lyrical/robots/dragger/launch/dragger.launch.py#L359) · [Map Server launch](https://github.com/slgrobotics/outdoors_loc_nav/blob/lyrical/outdoors_loc_nav/launch/map_server.launch.py#L45)
 - Nav2’s global costmap combines the static map with a LiDAR obstacle layer and inflation. The planner has `allow_unknown=true`.
 The empty raster gives it a fixed planning extent. [Dragger Nav2 config](https://github.com/slgrobotics/articubot_one/blob/lyrical/robots/dragger/config/nav2_params.yaml#L313)
-- The outdoor launch selects SLAM Toolbox separately. Its configuration enables mapping and disables SLAM Toolbox’s transform publication.
-In that configuration the GPS EKF still supplies `map → odom`.
-[Outdoor localization launch](https://github.com/slgrobotics/outdoors_loc_nav/blob/lyrical/outdoors_loc_nav/launch/outdoors_loc.launch.py#L89) · [SLAM Toolbox parameters](https://github.com/slgrobotics/outdoors_loc_nav/blob/lyrical/outdoors_loc_nav/params/slam_toolbox_params.yaml#L48)
+- With `localizer_type:=slam_toolbox`, Dragger passes its shared `config/slam_toolbox_params.yaml` to `outdoors_loc_nav` via `slam_params_file`. The package starts the scan relay and SLAM Toolbox. The relay reads `scan`, publishes `scan_relay`, and takes its range from SLAM Toolbox’s `max_laser_range`. SLAM Toolbox builds the map and the GPS EKF supplies `map → odom`.
+[Dragger SLAM parameters](config/slam_toolbox_params.yaml) · [Outdoor SLAM launch](https://github.com/slgrobotics/outdoors_loc_nav/blob/lyrical/outdoors_loc_nav/launch/slam.launch.py)
 
 ### How navigation works
 

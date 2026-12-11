@@ -6,6 +6,11 @@
 # meld /opt/ros/${ROS_DISTRO}/share/slam_toolbox/config/mapper_params_online_async.yaml ~/robot_ws/src/articubot_one/robots/dragger/config/slam_toolbox_params.yaml
 #
 
+scan_relay:
+  ros__parameters:
+    input_topic: scan
+    output_topic: scan_relay
+
 slam_toolbox:
   ros__parameters:
 
@@ -31,7 +36,7 @@ slam_toolbox:
 
     map_frame: map
     base_frame: base_footprint
-    scan_topic: scan  # Can be raw input to the SLAM scan relay when using the Articubot wrapper.
+    scan_topic: scan_relay
     use_map_saver: true
     mode: mapping #localization
 

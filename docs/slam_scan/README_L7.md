@@ -24,7 +24,7 @@ Nav2 plans routes using a costmap, a grid that shows where the robot can drive. 
 
 ## Run and verify
 
-The robot's normal startup starts the relay when you choose `localizer_type:=slam_toolbox`. This works on real robots and in simulation.
+When you choose `localizer_type:=slam_toolbox`, the robot passes its SLAM settings to `outdoors_loc_nav` via `slam_params_file`. That package starts the relay and SLAM Toolbox on real robots and in simulation.
 
 To start just the localizer in Seggy's simulation, open a terminal where you have sourced your ROS workspace. Make sure Seggy's sensors and odometry are running. Odometry tells the robot how it has moved. Then run this command.
 
@@ -34,7 +34,7 @@ ros2 launch articubot_one slam_toolbox_loc.launch.py robot_model:=seggy use_sim_
 
 Set `use_sim_time:=false` on a real robot.
 
-The relay reads the scan topic from `scan_topic` in the robot's SLAM YAML file. It puts the updated scan on `scan_slam`, which SLAM Toolbox reads. Nav2 and other tools can keep using the original scan.
+Seggy’s SLAM YAML tells the relay to read `/scan` and publish to `scan_slam`. SLAM Toolbox reads `scan_slam`. Nav2 and other tools can keep using the original scan.
 
 Run these commands to check the relay.
 
@@ -53,7 +53,7 @@ The relay changes only positive infinity. It keeps all other readings, scan limi
 
 Keep `max_laser_range + 0.01` below `range_max`, the upper limit set by the sensor. If the new reading would fall outside the scan's limits, the relay logs a warning and sends the scan as it came in.
 
-The relay can fill gaps inside the map. The size of that map still depends on where the robot took its scans and what the beams hit. Check the robot's SLAM settings before you change the mapping range. [Seggy SLAM settings](https://github.com/slgrobotics/articubot_one/blob/lyrical/robots/seggy/config/slam_toolbox_params.yaml) · [SLAM launch wrapper](https://github.com/slgrobotics/articubot_one/blob/lyrical/launch/localizers/slam_toolbox_loc.launch.py)
+The relay can fill gaps inside the map. The size of that map still depends on where the robot took its scans and what the beams hit. Check the robot's SLAM settings before you change the mapping range. [Seggy SLAM settings](https://github.com/slgrobotics/articubot_one/blob/lyrical/robots/seggy/config/slam_toolbox_params.yaml) · [Shared SLAM launch](https://github.com/slgrobotics/outdoors_loc_nav/blob/lyrical/outdoors_loc_nav/launch/slam.launch.py)
 
 -----------------------
 

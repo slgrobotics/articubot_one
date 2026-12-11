@@ -22,9 +22,13 @@ def generate_launch_description():
     slam_toolbox_params_file = os.path.join(package_path,'robots','plucky','config','slam_toolbox_params.yaml')
 
     slam_toolbox = IncludeLaunchDescription(
-                # see /opt/ros/jazzy/share/slam_toolbox/launch
-                PythonLaunchDescriptionSource([os.path.join(get_package_share_directory("slam_toolbox"),'launch','online_async_launch.py')]
-                ), launch_arguments={'use_sim_time': use_sim_time, 'slam_params_file': slam_toolbox_params_file}.items()
+        PythonLaunchDescriptionSource(os.path.join(
+            get_package_share_directory('outdoors_loc_nav'), 'launch', 'slam.launch.py'
+        )),
+        launch_arguments={
+            'use_sim_time': use_sim_time,
+            'slam_params_file': slam_toolbox_params_file,
+        }.items(),
     )
 
     return LaunchDescription([

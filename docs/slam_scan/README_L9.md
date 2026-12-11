@@ -41,7 +41,7 @@ For example, when Seggy's LiDAR points into the open test world, the relay can h
 
 ## Run and verify
 
-The Articubot One SLAM Toolbox launch file starts the relay for each robot, on hardware and in simulation.
+The Articubot One SLAM Toolbox launch file passes the robot YAML to `outdoors_loc_nav` via `slam_params_file`. That package starts the relay and SLAM Toolbox on hardware and in simulation.
 Normal robot bring-up already calls this launch file when you choose `localizer_type:=slam_toolbox`.
 
 To run the localizer on its own, first start Seggy's sensors and odometry.
@@ -52,8 +52,8 @@ On hardware, use `use_sim_time:=false`.
 ros2 launch articubot_one slam_toolbox_loc.launch.py robot_model:=seggy use_sim_time:=true
 ```
 
-The relay reads the original `scan_topic` from the robot's SLAM YAML file.
-The launch file sets SLAM Toolbox's `scan_topic` to `scan_slam` in the localizer's namespace.
+Seggy’s SLAM YAML sets the relay input to `/scan` and its output to `scan_slam`.
+SLAM Toolbox reads `scan_slam` in the localizer’s namespace.
 Nav2 and other subscribers can still use the original scan.
 
 Use these commands to check the setup in the root namespace.
@@ -85,7 +85,7 @@ The map's outer bounds still depend on the robot's pose when each scan was taken
 Check `max_laser_range` in the robot's SLAM settings before you change the mapping range.
 
 - [Seggy SLAM settings](https://github.com/slgrobotics/articubot_one/blob/lyrical/robots/seggy/config/slam_toolbox_params.yaml)
-- [SLAM launch wrapper](https://github.com/slgrobotics/articubot_one/blob/lyrical/launch/localizers/slam_toolbox_loc.launch.py)
+- [Shared SLAM launch](https://github.com/slgrobotics/outdoors_loc_nav/blob/lyrical/outdoors_loc_nav/launch/slam.launch.py)
 
 -----------------------
 

@@ -21,6 +21,7 @@
   <depend>robot_localization</depend>
   <depend>imu_tools</depend>
   <depend>slam_toolbox</depend>
+  <exec_depend>outdoors_loc_nav</exec_depend>
   <depend>cartographer_ros</depend>
   <depend>rviz_satellite</depend>
   <depend>battery_state_rviz_overlay</depend>

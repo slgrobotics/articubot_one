@@ -6,6 +6,11 @@
 # meld /opt/ros/${ROS_DISTRO}/share/slam_toolbox/config/mapper_params_online_async.yaml ~/robot_ws/src/articubot_one/robots/seggy/config/slam_toolbox_params.yaml
 #
 
+scan_relay:
+  ros__parameters:
+    input_topic: /scan
+    output_topic: scan_slam
+
 slam_toolbox:
   ros__parameters:
 
@@ -21,7 +26,7 @@ slam_toolbox:
     odom_frame: odom
     map_frame: map
     base_frame: base_footprint
-    scan_topic: /scan # Raw input to the SLAM scan relay when using the Articubot wrapper.
+    scan_topic: scan_slam
     use_map_saver: true
     mode: mapping #localization
 
