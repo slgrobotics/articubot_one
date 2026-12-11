@@ -52,8 +52,8 @@ On hardware, use `use_sim_time:=false`.
 ros2 launch articubot_one slam_toolbox_loc.launch.py robot_model:=seggy use_sim_time:=true
 ```
 
-Seggy’s SLAM YAML sets the relay input to `/scan` and its output to `scan_slam`.
-SLAM Toolbox reads `scan_slam` in the localizer’s namespace.
+Seggy’s SLAM YAML sets the relay input to `scan` and its output to `scan_relay`.
+SLAM Toolbox reads `scan_relay` in the localizer’s namespace.
 Nav2 and other subscribers can still use the original scan.
 
 Use these commands to check the setup in the root namespace.
@@ -61,10 +61,10 @@ If you chose a robot namespace, add it before the node and topic names.
 
 ```bash
 ros2 param get /slam_toolbox scan_topic
-ros2 topic info /scan_slam -v
+ros2 topic info /scan_relay -v
 ```
 
-The first command should show `scan_slam`.
+The first command should show `scan_relay`.
 The second should list the relay as a publisher and SLAM Toolbox as a subscriber.
 
 ## Range settings

@@ -130,9 +130,10 @@ def generate_launch_description():
         replacements={"<model_name>": gz_model_name, "<namespace>": namespace, "///": "/", "//": "/"},
     )
 
+    # Use an absolute namespace because robot bringup also pushes this namespace.
     gz_bridge = Node(
         package='ros_gz_bridge',
-        namespace=namespace,
+        namespace=PathJoinSubstitution(['/', namespace]),
         executable='parameter_bridge',
         parameters=[{
             'config_file': namespaced_gz_bridge_config_path,

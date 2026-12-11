@@ -8,8 +8,8 @@
 
 scan_relay:
   ros__parameters:
-    input_topic: /scan
-    output_topic: scan_slam
+    input_topic: scan
+    output_topic: scan_relay
 
 slam_toolbox:
   ros__parameters:
@@ -26,7 +26,7 @@ slam_toolbox:
     odom_frame: odom
     map_frame: map
     base_frame: base_footprint
-    scan_topic: scan_slam
+    scan_topic: scan_relay
     use_map_saver: true
     mode: mapping #localization
 

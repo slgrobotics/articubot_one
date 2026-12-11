@@ -44,14 +44,14 @@ ros2 launch articubot_one slam_toolbox_loc.launch.py robot_model:=seggy use_sim_
 
 Use `use_sim_time:=false` on hardware. This command is for a standalone localizer. The normal robot bring-up already includes the wrapper when `localizer_type:=slam_toolbox` is selected.
 
-Seggy’s YAML configures the relay to read `/scan` and publish `scan_slam` for SLAM Toolbox. Dragger passes a shared YAML with a `scan_relay` section that explicitly sets `input_topic: scan` and `output_topic: scan_relay`. Nav2 and other subscribers can continue to use the original scan. Verify the root-namespace topics with:
+Each robot’s shared YAML sets the relay input to `scan` and its output to `scan_relay`. Both names resolve within the robot’s namespace. Nav2 and other subscribers can continue to use the original scan. Verify the root-namespace topics with:
 
 ```bash
 ros2 param get /slam_toolbox scan_topic
-ros2 topic info /scan_slam -v
+ros2 topic info /scan_relay -v
 ```
 
-Expect the parameter to read `scan_slam` and the relay and SLAM Toolbox to appear as publisher and subscriber. Prefix the node and topic with the robot namespace if one was selected.
+Expect the parameter to read `scan_relay` and the relay and SLAM Toolbox to appear as publisher and subscriber. Prefix the node and topic with the robot namespace if one was selected.
 
 ## Range settings
 

@@ -24,11 +24,12 @@ def generate_launch_description():
 
     # sensor nodes don't depend on robot_model and don't use package_name
 
+    # Use an absolute namespace because robot bringup also pushes this namespace.
     # Lidar node - https://github.com/slgrobotics/robots_bringup/blob/main/Docs/Sensors/LD14.md
     # LD14 / STL-14 LiDAR Sensor, old style, retired on Seggy
     ldlidar_node_ld14 = Node(
         package='ldlidar_sl_ros2',
-        namespace=namespace,
+        namespace=PathJoinSubstitution(['/', namespace]),
         executable='ldlidar_sl_ros2_node',
         name='ldlidar_publisher_ld14',
         output='screen',
@@ -64,7 +65,7 @@ def generate_launch_description():
     # FHL-LD19 Lidar Sensor - 12Meter (39ft) 360° Ranging - new style, currently used on Seggy
     ldlidar_node_ld19 = Node(
         package='ldlidar_sl_ros2',
-        namespace=namespace,
+        namespace=PathJoinSubstitution(['/', namespace]),
         executable='ldlidar_sl_ros2_node',
         name='ldlidar_publisher_ld19',
         output='screen',

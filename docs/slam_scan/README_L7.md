@@ -34,16 +34,16 @@ ros2 launch articubot_one slam_toolbox_loc.launch.py robot_model:=seggy use_sim_
 
 Set `use_sim_time:=false` on a real robot.
 
-Seggy’s SLAM YAML tells the relay to read `/scan` and publish to `scan_slam`. SLAM Toolbox reads `scan_slam`. Nav2 and other tools can keep using the original scan.
+Seggy’s SLAM YAML tells the relay to read `scan` and publish to `scan_relay`. SLAM Toolbox reads `scan_relay`. Nav2 and other tools can keep using the original scan.
 
 Run these commands to check the relay.
 
 ```bash
 ros2 param get /slam_toolbox scan_topic
-ros2 topic info /scan_slam -v
+ros2 topic info /scan_relay -v
 ```
 
-The first command should show `scan_slam`. The second should list the relay as the publisher and SLAM Toolbox as a subscriber. If you launched with a robot namespace, add it before `/slam_toolbox` and `/scan_slam` in these commands.
+The first command should show `scan_relay`. The second should list the relay as the publisher and SLAM Toolbox as a subscriber. If you launched with a robot namespace, add it before `/slam_toolbox` and `/scan_relay` in these commands.
 
 ## Range settings
 

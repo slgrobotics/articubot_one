@@ -24,10 +24,11 @@ def generate_launch_description():
 
     # sensor nodes don't depend on robot_model and don't use package_name
 
+    # Use an absolute namespace because robot bringup also pushes this namespace.
     # Lidar node - https://github.com/slgrobotics/robots_bringup/blob/main/Docs/Sensors/LD14.md
     ldlidar_node = Node(
         package='ldlidar_sl_ros2',
-        namespace=namespace,
+        namespace=PathJoinSubstitution(['/', namespace]),
         executable='ldlidar_sl_ros2_node',
         name='ldlidar_publisher_ld14',
         output='screen',

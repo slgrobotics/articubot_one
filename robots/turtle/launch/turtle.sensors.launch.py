@@ -1,5 +1,5 @@
 from launch import LaunchDescription
-from launch.substitutions import LaunchConfiguration
+from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
 from launch_ros.actions import Node
 from articubot_one.launch_utils.helpers import include_launch
 
@@ -23,10 +23,11 @@ def generate_launch_description():
 
     # sensor nodes don't depend on robot_model and don't use package_name
 
+    # Use an absolute namespace because robot bringup also pushes this namespace.
     # Lidar node - https://github.com/slgrobotics/robots_bringup/blob/main/Docs/Sensors/LD14.md
     xv_11_driver_node = Node(
         package='xv_11_driver',
-        namespace=namespace,
+        namespace=PathJoinSubstitution(['/', namespace]),
         executable='xv_11_driver',
         name='xv_11_driver',
         output='screen',
