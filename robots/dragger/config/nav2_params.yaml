@@ -8,6 +8,21 @@
 # meld /opt/ros/${ROS_DISTRO}/share/nav2_bringup/params/nav2_params.yaml ~/robot_ws/src/articubot_one/robots/dragger/config/nav2_params.yaml
 #
 
+keepout_mask_publisher:
+  ros__parameters:
+    map_frame: "map"
+    from_ll_frame: ""  # empty: use header.frame_id from /odometry/gps to identify the frame which contains the Cartesian coordinates returned by /fromLL
+    update_rate_hz: 2.0
+    mask_padding_m: 3.0  # Padding around zone (a.k.a. boundary width) in meters.
+
+boundary_distance_publisher:
+  ros__parameters:
+    map_frame: "map"
+    base_frame: "base_link"
+    from_ll_frame: ""  # empty: use header.frame_id from /odometry/gps to identify the frame which contains the Cartesian coordinates returned by /fromLL
+    gps_refresh_rate_hz: 2.0
+    publish_rate_hz: 10.0
+
 # see https://docs.nav2.org/configuration/packages/configuring-bt-navigator.html
 bt_navigator:
   ros__parameters:
@@ -242,7 +257,7 @@ local_costmap:
         plugin: "nav2_costmap_2d::KeepoutFilter"
         enabled: true
         filter_info_topic: "keepout_costmap_filter_info"
-        override_lethal_cost: false
+        override_lethal_cost: true
 
       voxel_layer:
         # -- Using voxel layer, as in original example:
@@ -328,7 +343,7 @@ global_costmap:
         plugin: "nav2_costmap_2d::KeepoutFilter"
         enabled: true
         filter_info_topic: "keepout_costmap_filter_info"
-        override_lethal_cost: false
+        override_lethal_cost: true
 
       static_layer:
         plugin: "nav2_costmap_2d::StaticLayer"

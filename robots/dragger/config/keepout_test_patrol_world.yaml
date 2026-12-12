@@ -25,11 +25,8 @@ background_map:
     - {x: 0, y: 0, latitude: 33.200006485312, longitude: -86.299927607377}
     - {x: 1827, y: 1513, latitude: 33.199738703024, longitude: -86.299488277796}
 
-keepout_mask_publisher:
-  # Applies to every vertex and circle center in every zone. A point may carry
-  # both coordinate pairs. Only the pair selected here is used.
-  coordinate_mode: "gps"  # "xy" for indoors
-  update_rate_hz: 2.0  # Refresh the mask using the current GPS-to-map transform.
+# Select the coordinate pair used for every vertex and circle center.
+coordinate_mode: "gps"  # "xy" for indoors
 
 # Zone shapes are polygon (vertices in perimeter order) or circle (center
 # and radius_m). A circle's radius is in meters in either coordinate mode.
