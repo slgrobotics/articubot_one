@@ -19,7 +19,8 @@ world_origin:
   heading_deg: 0.0
 
 background_map:
-  map_image: "~/robot_ws/my_area_zoomed.png"
+  map_image: "~/robot_ws/src/articubot_one/assets/maps/test_area.png"
+  #map_image: "~/robot_ws/my_area_zoomed.png"
   # Zero-based image pixels, with north at the top and east to the right.
   reference_points:
     - {x: 0, y: 0, latitude: 33.200006485312, longitude: -86.299927607377}
