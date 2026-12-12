@@ -18,6 +18,13 @@ world_origin:
   elevation_m: 150.0
   heading_deg: 0.0
 
+background_map:
+  map_image: "~/robot_ws/my_area_zoomed.png"
+  # Zero-based image pixels, with north at the top and east to the right.
+  reference_points:
+    - {x: 0, y: 0, latitude: 33.200006485312, longitude: -86.299927607377}
+    - {x: 1827, y: 1513, latitude: 33.199738703024, longitude: -86.299488277796}
+
 keepout_mask_publisher:
   # Applies to every vertex and circle center in every zone. A point may carry
   # both coordinate pairs. Only the pair selected here is used.
@@ -71,3 +78,10 @@ keep_out_zones:
       - {x: 10.0, y: -8.0, latitude: 33.199767869811, longitude: -86.299687754765}
       - {x: 13.0, y: -8.0, latitude: 33.199767869779, longitude: -86.299655581194}
       - {x: 11.5, y: -6.8, latitude: 33.199778689317, longitude: -86.299671667965}
+  - name: Circle 1
+    description: Keep-out circle.
+    shape: circle
+    opacity: 100
+    center: {latitude: 33.199868164029, longitude: -86.299708636108, x: 8.052737,
+      y: 3.12362}
+    radius_m: 2.879995
