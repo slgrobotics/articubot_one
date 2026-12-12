@@ -8,6 +8,8 @@
 # meld /opt/ros/${ROS_DISTRO}/share/nav2_bringup/params/nav2_params.yaml ~/robot_ws/src/articubot_one/robots/dragger/config/nav2_params.yaml
 #
 
+# see https://github.com/slgrobotics/keepout_mask_publisher
+#     robots/dragger/config/keepout_test_patrol_world.yaml
 keepout_mask_publisher:
   ros__parameters:
     map_frame: "map"
@@ -15,6 +17,7 @@ keepout_mask_publisher:
     update_rate_hz: 2.0
     mask_padding_m: 3.0  # Padding around zone (a.k.a. boundary width) in meters.
 
+# see https://github.com/slgrobotics/keepout_mask_publisher
 boundary_distance_publisher:
   ros__parameters:
     map_frame: "map"
