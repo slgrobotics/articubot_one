@@ -3,7 +3,13 @@
 # Show the current branch and modified files for each Git repository
 # directly below a directory.
 #
-# From the workspace root, run:
+# put this script in the source root of your workspace (~/robot_ws/src)
+# and run it to update all git repositories in the sub-directories:
+#
+#     cd ~/robot_ws/src
+#     ./show_branches.sh
+#
+# or, from the workspace root, run:
 #
 #     bash src/articubot_one/scripts/show_branches.sh src
 #
