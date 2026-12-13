@@ -35,3 +35,6 @@ run `colcon build` build the workspace before loading its overlay.
 The patrol, dock, and undock helpers can command robot motion. Run them in the
 ROS environment for the intended robot. The dock and undock commands stream
 action feedback and report the final result.
+
+This is how I run my robots from the ~/launch directory: see [launch/bootup_launch.sh](https://github.com/slgrobotics/articubot_one/blob/lyrical/launch/bootup_launch.sh)
+

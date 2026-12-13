@@ -1,5 +1,14 @@
 #!/bin/bash
 
+#
+# Build the onboard workspace and launch Seggy.
+#
+# Run as ros on the robot with ROS 2 Lyrical installed and
+# /home/ros/robot_ws and /home/ros/launch in place.
+#
+#   bash /home/ros/robot_ws/src/articubot_one/launch/bootup_launch.sh
+#
+
 source /opt/ros/lyrical/setup.bash
 
 cd /home/ros/robot_ws
