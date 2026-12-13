@@ -8,6 +8,9 @@
 #
 #   bash /home/ros/robot_ws/src/articubot_one/launch/bootup_launch.sh
 #
+# See:
+#  https://github.com/slgrobotics/robots_bringup/tree/main/Docs/Dragger#run-the-robot-on-board-raspberry-5-8gb
+#  https://github.com/slgrobotics/articubot_one/tree/lyrical/scripts/helpers
 
 source /opt/ros/lyrical/setup.bash
 
