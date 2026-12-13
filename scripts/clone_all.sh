@@ -39,6 +39,7 @@ git clone https://github.com/slgrobotics/turtlebot3-autonomous-patrol.git
 #
 # sudo apt update
 # sudo apt install python3-tk python3-pil python3-pil.imagetk python3-yaml python3-numpy python3-ruamel.yaml python3-shapely
+# sudo apt install qt6-base-dev    # Ensure QT6 is installed - rviz_attitude_plugin needs it
 #
 # sudo rosdep init    # do it once, if you haven't done it before
 # rosdep update
