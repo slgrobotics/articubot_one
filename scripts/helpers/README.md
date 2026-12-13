@@ -36,5 +36,6 @@ The patrol, dock, and undock helpers can command robot motion. Run them in the
 ROS environment for the intended robot. The dock and undock commands stream
 action feedback and report the final result.
 
-This is how I run my robots from the ~/launch directory: see [launch/bootup_launch.sh](https://github.com/slgrobotics/articubot_one/blob/lyrical/launch/bootup_launch.sh)
-
+This is how I run my robots from the ~/launch directory - see: 
+- [Run the robot on-board Raspberry 5](https://github.com/slgrobotics/robots_bringup/tree/main/Docs/Dragger#run-the-robot-on-board-raspberry-5-8gb)
+- [launch/bootup_launch.sh](https://github.com/slgrobotics/articubot_one/blob/lyrical/launch/bootup_launch.sh)
