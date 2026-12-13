@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 #
-# Clone all repositories needed for articubot_one workspace.
+# Clone all repositories needed for articubot_one workspace on the Desktop workstation.
 #
 # put this script in the source root of your workspace (~/robot_ws/src)
 # and run it to update all git repositories in the sub-directories:
@@ -13,6 +13,7 @@
 #     wget https://raw.githubusercontent.com/slgrobotics/articubot_one/lyrical/scripts/show_branches.sh
 #     chmod +x *.sh
 #     ./clone_all.sh
+#
 
 set -x
 
