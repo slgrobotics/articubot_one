@@ -26,7 +26,6 @@ robot:
 #                        recommended: the app has no login, see README).
 network:
   address: 0.0.0.0
-  subnet: 172.17.1.0/24    # only used by address: auto
   bridge_port: 8765
   web_port: 8080
 
