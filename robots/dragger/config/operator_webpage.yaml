@@ -9,6 +9,8 @@
 # can be left out; the matching part of the page is then hidden.
 #
 # The full reference is in robot_operator/README.md ("Configuration").
+#
+# See https://github.com/wimblerobotics/robot_operator_webpage
 
 # ---------------------------------------------------------------------------
 robot:
