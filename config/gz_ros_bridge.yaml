@@ -70,7 +70,7 @@
 # ------- generic RGB Camera -----------------------------------
 # Note: RGB camera and depth sensors are lazy-loaded by default
 # Regular camera - see description/camera.xacro
-- ros_topic_name: "camera"
+- ros_topic_name: "camera/image_raw"
   gz_topic_name: "gz_camera"
   ros_type_name: "sensor_msgs/msg/Image"
   gz_type_name: "gz.msgs.Image"

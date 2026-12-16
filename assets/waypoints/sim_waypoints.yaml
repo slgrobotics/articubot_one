@@ -1,8 +1,13 @@
 #
-# Run script:
+# Run script (sim_waypoints selected by default):
+#
 # cd ~/robot_ws; colcon build; python3 install/articubot_one/lib/articubot_one/gps_waypoint_follower.py
+# cd ~/robot_ws; colcon build; python3 install/articubot_one/lib/articubot_one/gps_waypoint_follower.py --file sim_waypoints
+#
 
+# coordinates in test_patrol_world, test_robot_world
 # 10 meters = 0.00001 lat (y) or long (x)
+# ros2 topic echo --once /gps/filtered | grep tude
 waypoints:
 - latitude:   33.1999100 # x=-5.305393, y=8.372528  facing East
   longitude: -86.2998580

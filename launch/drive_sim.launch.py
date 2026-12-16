@@ -35,6 +35,33 @@ from articubot_one.launch_utils.helpers import include_launch
 #     condition=IfCondition(use_sim_time)
 # )
 
+def camera_republishers(namespace, use_sim_time):
+    """Add compressed transports alongside the raw topics in gz_ros_bridge.yaml."""
+    streams = [
+        ('camera/image_raw', 'compressed'),
+        ('camera_stereo/rgb/image_raw', 'compressed'),
+        ('camera_stereo/depth/image_rect_raw', 'compressedDepth'),
+        ('oak/rgb/image_rect', 'compressed'),
+        ('oak/stereo/image_raw', 'compressedDepth'),
+    ]
+    return [
+        Node(
+            package='image_transport',
+            executable='republish',
+            name='republish_' + topic.replace('/', '_'),
+            namespace=PathJoinSubstitution(['/', namespace]),
+            parameters=[{
+                'use_sim_time': use_sim_time,
+                'in_transport': 'raw',
+                'out_transport': transport,
+            }],
+            remappings=[('in', topic), (f'out/{transport}', f'{topic}/{transport}')],
+            output='screen',
+        )
+        for topic, transport in streams
+    ]
+
+
 def generate_launch_description():
 
     package_name='articubot_one'
@@ -211,6 +238,7 @@ def generate_launch_description():
             gazebo_ui,
             spawn_sim_robot,
             gz_bridge,
+            *camera_republishers(namespace, use_sim_time),
             Node(
                 package='articubot_one',
                 executable='run_battery_state_compat.py',

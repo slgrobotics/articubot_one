@@ -1,18 +1,21 @@
 #
 # Run script:
 # cd ~/robot_ws; colcon build; python3 install/articubot_one/lib/articubot_one/gps_waypoint_follower.py --file dragger_waypoints
+#
 
+# coordinates in test_patrol_world, test_robot_world
 # 10 meters = 0.00001 lat (y) or long (x)
+# ros2 topic echo --once /gps/filtered | grep tude
 waypoints:
-- latitude:   33.2202050 # NW facing East
-  longitude: -86.3088000
+- latitude: 33.19985842012912 
+  longitude: -86.29977614192883
   yaw: 0.0
-- latitude:   33.2202019 # N  facing South
-  longitude: -86.3086910
+- latitude: 33.199899809265304
+  longitude: -86.29980256992425
   yaw: -1.57
-- latitude:   33.2200100 # E facing West
-  longitude: -86.3087000
+- latitude: 33.199916928324534
+  longitude: -86.29973664240266
   yaw: 3.1459
-- latitude:   33.2201167 # Home position facing North
-  longitude: -86.3087345
+- latitude: 33.19982060454234
+  longitude: -86.29969142968827
   yaw: 1.57

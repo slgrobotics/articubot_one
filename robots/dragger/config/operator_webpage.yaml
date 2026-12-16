@@ -126,12 +126,18 @@ displays:
     options: {color: "#c0c0c0", size: 0.2}
     default_enabled: false
 
-# Gazebo publishes raw images on /camera. Image widgets require a JPEG
-# compressed publisher, so camera widgets and snapshots are omitted.
+# Gazebo publishes raw images on /camera/image_raw and /oak/rgb/image_rect.
+# They are bridged and also republished to related JPEG compressed topics.
+# Image widgets require a JPEG compressed publisher.
+images:
+  - device: Front camera
+    types:
+      - {id: front_rgb, name: RGB, topic: /camera/image_raw/compressed,
+         max_rate_hz: 5, stale_after_s: 2.0, default_enabled: true}
 
 # Layouts offered on a fresh device (the user can save their own).
 layouts:
-  Driving: [map, robot_model, scan, plan, robot_pose]
+  Driving: [map, robot_model, scan, plan, robot_pose, front_rgb]
   Planning: [map, global_costmap, robot_model, plan, robot_pose]
 
 # ---------------------------------------------------------------------------
