@@ -176,6 +176,19 @@ def generate_launch_description():
         }
     )
 
+    # see https://github.com/wimblerobotics/robot_operator_webpage
+    operator_include = include_launch(
+        "robot_operator",
+        ["launch", "operator_launch.py"],
+        {
+            "config": PathJoinSubstitution([
+                FindPackageShare(package_name), "robots", robot_model,
+                "config", "operator_webpage.yaml"
+            ]),
+            "use_sim_time": use_sim_time,
+        },
+    )
+
     # -------------------------------------------------------
     # Timed includes — Localizers first, Nav2 after
     #
@@ -195,19 +208,6 @@ def generate_launch_description():
     delayed_operator = delayed_include(op_delay, "OPERATOR_WEBPAGE", operator_include)
     delayed_wifi_survey = delayed_include(survey_delay, "WIFI_SURVEY", wifi_survey_include)
     delayed_wifi_survey_v2 = delayed_include(survey_delay, "WIFI_SURVEY_V2", wifi_survey_v2_include)
-
-    # see https://github.com/wimblerobotics/robot_operator_webpage
-    operator_include = include_launch(
-        "robot_operator",
-        ["launch", "operator_launch.py"],
-        {
-            "config": PathJoinSubstitution([
-                FindPackageShare(package_name), "robots", robot_model,
-                "config", "operator_webpage.yaml"
-            ]),
-            "use_sim_time": use_sim_time,
-        },
-    )
 
     # -------------------------------------------------------
     # GROUP EVERYTHING UNDER A NAMESPACE FOR MULTI-ROBOT
