@@ -48,8 +48,11 @@ def generate_launch_description():
     ])
 
     # Produce full XML/SDF description by invoking xacro on the substitution path
+    # Xacro deprecation warnings must remain visible without aborting launch.
+    # Command still raises if xacro returns a nonzero exit status.
     robot_description_sdf = Command(['xacro ', xacro_file, ' sim_mode:=', use_sim_time,
-                                     LaunchConfiguration('hardware_config_xacro_arg')])
+                                     LaunchConfiguration('hardware_config_xacro_arg')],
+                                    on_stderr='warn')
     
     # Create a robot_state_publisher node
     # See https://github.com/ros/robot_state_publisher
