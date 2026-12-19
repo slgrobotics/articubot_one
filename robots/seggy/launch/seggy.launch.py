@@ -194,6 +194,19 @@ def generate_launch_description():
     delayed_wifi_survey = delayed_include(survey_delay, "WIFI_SURVEY", wifi_survey_include)
     delayed_wifi_survey_v2 = delayed_include(survey_delay, "WIFI_SURVEY_V2", wifi_survey_v2_include)
 
+    # see https://github.com/wimblerobotics/robot_operator_webpage
+    operator_include = include_launch(
+        "robot_operator",
+        ["launch", "operator_launch.py"],
+        {
+            "config": PathJoinSubstitution([
+                FindPackageShare(package_name), "robots", robot_model,
+                "config", "operator_webpage.yaml"
+            ]),
+            "use_sim_time": use_sim_time,
+        },
+    )
+
     # -------------------------------------------------------
     # GROUP EVERYTHING UNDER A NAMESPACE FOR MULTI-ROBOT
     #
@@ -211,6 +224,7 @@ def generate_launch_description():
         sensors_include,
         delayed_loc,
         delayed_nav,
+        operator_include,
         # Choose exactly one WiFi version; build/source the matching package.
         #delayed_wifi_survey,
         #delayed_wifi_survey_v2,

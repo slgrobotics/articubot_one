@@ -267,6 +267,19 @@ def generate_launch_description():
     delayed_wifi_survey = delayed_include(survey_delay, "WIFI_SURVEY", wifi_survey_include)
     delayed_wifi_survey_v2 = delayed_include(survey_delay, "WIFI_SURVEY_V2", wifi_survey_v2_include)
 
+    # see https://github.com/wimblerobotics/robot_operator_webpage
+    operator_include = include_launch(
+        "robot_operator",
+        ["launch", "operator_launch.py"],
+        {
+            "config": PathJoinSubstitution([
+                FindPackageShare(package_name), "robots", robot_model,
+                "config", "operator_webpage.yaml"
+            ]),
+            "use_sim_time": use_sim_time,
+        },
+    )
+
     # -------------------------------------------------------
     # GROUP EVERYTHING UNDER A NAMESPACE FOR MULTI-ROBOT
     #
@@ -286,6 +299,7 @@ def generate_launch_description():
         sonars_sim_include,
         delayed_loc,
         delayed_nav,
+        operator_include,
         # Make sure the correct branch of the Wi-Fi survey is cloned and built in ~/robot_ws/src/wifi_logger_visualizer
         # only one of these two will be included, based on wifi_version launch argument:
         #delayed_wifi_survey,

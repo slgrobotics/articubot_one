@@ -1,0 +1,170 @@
+# Copyright 2026 Wimble Robotics
+# SPDX-License-Identifier: Apache-2.0
+#
+# Seggy simulation with SLAM Toolbox, local EKF and Nav2.
+#
+# Everything the web page may see or do is listed here. foxglove_bridge's
+# topic, service and client-publish whitelists are generated from this file,
+# so a page can reach nothing that is not listed. Sections marked optional
+# can be left out; the matching part of the page is then hidden.
+#
+# The full reference is in robot_operator/README.md ("Configuration").
+#
+# See https://github.com/wimblerobotics/robot_operator_webpage
+
+# ---------------------------------------------------------------------------
+robot:
+  name: Seggy               # shown in the title bar and the home-screen icon label
+  map_frame: map            # fixed frame of the 3-D view; poses and goals are in it
+  base_frame: base_link     # the robot's body frame ("Follow robot" view, snapshots)
+
+# ---------------------------------------------------------------------------
+# Where the web page (HTTP) and foxglove_bridge (WebSocket) listen.
+#   address: 127.0.0.1   this machine only (default, safe). Use an SSH tunnel
+#                        or `npm run dev` on the same machine.
+#   address: auto        this machine's address inside `subnet`, e.g. your
+#                        home Wi-Fi; falls back to 127.0.0.1 with a warning.
+#   address: 192.0.2.10  that exact address. 0.0.0.0 = every interface (not
+#                        recommended: the app has no login, see README).
+network:
+  #address: 0.0.0.0     # IPv4 only, all interfaces allowed
+  address: "::"         # IPv4 and IPv6, all interfaces allowed, open webpage with http://[fc34:e0b1:6129:6d14:68a5:898b:8201:e1ac]:8080
+  bridge_port: 8765
+  web_port: 8080
+
+# ---------------------------------------------------------------------------
+# Title-bar battery gauge and status strip (all optional).
+status:
+  # sensor_msgs/BatteryState. percentage (0-1) fills the gauge; voltage and
+  # current are shown on wide screens; power_supply_status CHARGING adds a bolt.
+  battery_topic: /battery/battery_state
+
+# ---------------------------------------------------------------------------
+# Displays the page can draw in its 3-D view. Per entry:
+#   id              unique key, used by layouts
+#   name            label in the Displays panel
+#   type            OccupancyGrid | LaserScan | PointCloud2 | Path |
+#                   PoseWithCovariance | PoseStamped | Odometry |
+#                   MarkerArray | RobotModel
+#   topics          one or more ROS topics the display reads
+#   qos             sensor_data | reliable | latched  (the source topic's QoS)
+#   max_rate_hz     optional: operator_adapter republishes each topic as
+#                   /operator<topic> at most this often, and the bridge
+#                   exposes only that copy. Use it for anything fast
+#                   (scans, clouds, odometry). Omit for latched topics and
+#                   costmap update streams, which must not lose messages.
+#   stale_after_s   grey the display out after this long without data (0 = never).
+#                   Ignored (always 0) for OccupancyGrid, RobotModel and latched
+#                   topics: they publish only on change, so silence is normal.
+#   options         user-editable defaults: color, size (m), alpha (0-1)
+#   default_enabled on in a fresh layout
+displays:
+  - id: map
+    name: Map
+    type: OccupancyGrid
+    topics: [/map]
+    qos: latched
+    stale_after_s: 0
+    options: {alpha: 0.7}
+    default_enabled: true
+  - id: global_costmap
+    name: Global costmap
+    type: OccupancyGrid
+    topics: [/global_costmap/costmap, /global_costmap/costmap_updates]
+    qos: latched
+    stale_after_s: 0
+    options: {alpha: 0.4}
+    default_enabled: false
+  - id: local_costmap
+    name: Local costmap
+    type: OccupancyGrid
+    topics: [/local_costmap/costmap, /local_costmap/costmap_updates]
+    qos: latched
+    stale_after_s: 0
+    options: {alpha: 0.4}
+    default_enabled: false
+  - id: robot_model
+    name: Robot model
+    type: RobotModel
+    topics: [/robot_description]
+    qos: latched
+    stale_after_s: 0
+    options: {alpha: 1.0}
+    default_enabled: true
+  - id: scan
+    name: Lidar
+    type: LaserScan
+    topics: [/scan]
+    qos: sensor_data
+    max_rate_hz: 5
+    stale_after_s: 1.0
+    options: {color: "#ff4040", size: 0.03}
+    default_enabled: true
+  - id: plan
+    name: Global plan
+    type: Path
+    topics: [/plan]
+    qos: reliable
+    max_rate_hz: 2
+    stale_after_s: 0
+    options: {color: "#20c020", size: 0.03}
+    default_enabled: true
+  - id: robot_pose
+    name: SLAM pose
+    type: PoseWithCovariance
+    topics: [/pose]
+    qos: latched
+    stale_after_s: 0
+    options: {color: "#ff00ff", size: 0.3}
+    default_enabled: true
+  - id: odom
+    name: Local EKF odometry
+    type: Odometry
+    topics: [/odometry/local]
+    qos: reliable
+    max_rate_hz: 5
+    stale_after_s: 1.0
+    options: {color: "#c0c0c0", size: 0.2}
+    default_enabled: false
+
+# Gazebo publishes raw images on /camera/image_raw and /oak/rgb/image_rect.
+# They are bridged and also republished to related JPEG compressed topics.
+# Image widgets require a JPEG compressed publisher.
+images:
+  - device: Front camera
+    types:
+      - {id: front_rgb, name: RGB, topic: /camera/image_raw/compressed,
+         max_rate_hz: 5, stale_after_s: 2.0, default_enabled: true}
+
+# Layouts offered on a fresh device (the user can save their own).
+layouts:
+  Driving: [map, robot_model, scan, plan, robot_pose, front_rgb]
+  Planning: [map, global_costmap, robot_model, plan, robot_pose]
+
+# ---------------------------------------------------------------------------
+# Driving. The adapter is the only thing that publishes the velocity topic;
+# the page never publishes it directly.
+teleop:
+  cmd_vel_topic: /tab_vel          # twist_mux tablet input, priority 100
+  stamped: true                    # true: geometry_msgs/TwistStamped, else Twist
+  max_linear_mps: 0.4              # caps the page's sliders and the adapter's output
+  max_angular_rps: 1.0
+  heartbeat_timeout_s: 0.25        # no stick message this long while driving: zero
+  owner_timeout_s: 10.0            # controlling page silent this long: control released
+
+# No hardware E-stop service is available. The page falls back to STOP.
+safety:
+  cancel_actions:
+    - /navigate_to_pose
+    - /navigate_through_poses
+    - /follow_waypoints
+    - /follow_gps_waypoints
+    - /dock_robot
+    - /undock_robot
+
+# Set pose / Set goal (optional: leave out to hide the Navigate section).
+navigation:
+  initial_pose_topic: /initialpose       # geometry_msgs/PoseWithCovarianceStamped
+  navigate_action: /navigate_to_pose     # nav2_msgs/action/NavigateToPose
+  xy_stddev_m: 0.5                       # spread of the pose estimate (as RViz)
+  yaw_stddev_deg: 15.0

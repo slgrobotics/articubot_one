@@ -33,6 +33,7 @@ git clone https://github.com/slgrobotics/frontier_exploration_ros2.git
 git clone https://github.com/slgrobotics/keepout_mask_publisher.git
 git clone https://github.com/slgrobotics/map_orientation_saver.git
 git clone https://github.com/slgrobotics/turtlebot3-autonomous-patrol.git
+git clone https://github.com/wimblerobotics/robot_operator_webpage.git
 
 git clone https://github.com/slgrobotics/diffdrive_arduino.git -b lyrical_no_serial
 
