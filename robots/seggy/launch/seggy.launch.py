@@ -187,10 +187,12 @@ def generate_launch_description():
     # Navigation stack is run with a further delay to allow the map to stabilize
     loc_delay = 18.0    # seconds
     nav_delay = 25.0
-    survey_delay = 30.0  # seconds - after navigation is running, we can start wifi survey
+    op_delay = 30.0     # seconds - after navigation is running, we can start operator webpage
+    survey_delay = 40.0  # seconds - after navigation is running, we can start wifi survey
 
     delayed_loc = delayed_include(loc_delay, "LOCALIZERS", localizers_include)
     delayed_nav = delayed_include(nav_delay, "NAVIGATION", navigation_include)
+    delayed_operator = delayed_include(op_delay, "OPERATOR_WEBPAGE", operator_include)
     delayed_wifi_survey = delayed_include(survey_delay, "WIFI_SURVEY", wifi_survey_include)
     delayed_wifi_survey_v2 = delayed_include(survey_delay, "WIFI_SURVEY_V2", wifi_survey_v2_include)
 
@@ -224,7 +226,7 @@ def generate_launch_description():
         sensors_include,
         delayed_loc,
         delayed_nav,
-        operator_include,
+        delayed_operator,
         # Choose exactly one WiFi version; build/source the matching package.
         #delayed_wifi_survey,
         #delayed_wifi_survey_v2,
