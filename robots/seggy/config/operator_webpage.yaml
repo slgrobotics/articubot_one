@@ -27,8 +27,8 @@ robot:
 #   address: 192.0.2.10  that exact address. 0.0.0.0 = every interface (not
 #                        recommended: the app has no login, see README).
 network:
-  #address: 0.0.0.0     # IPv4 only, all interfaces allowed
-  address: "::"         # IPv4 and IPv6, all interfaces allowed, open webpage with http://[fc34:e0b1:6129:6d14:68a5:898b:8201:e1ac]:8080
+  address: 0.0.0.0     # IPv4 only, all interfaces allowed
+  #address: "::"         # IPv4 and IPv6, all interfaces allowed, open webpage with http://[fc34:e0b1:6129:6d14:68a5:898b:8201:e1ac]:8080
   bridge_port: 8765
   web_port: 8080
 
