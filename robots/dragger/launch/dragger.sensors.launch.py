@@ -176,11 +176,30 @@ def generate_launch_description():
         }
     )
 
+    camera_params_file = PathJoinSubstitution([
+            FindPackageShare(package_name), 'robots', robot_model, 'config', 'camera_arducam.yaml'
+        ])
+
+    # Arducam camera on Raspberry Pi 4 with the Raspberry Pi Camera Module v5 (Sony IMX219) https://www.amazon.com/dp/B0DLGMT7XN
+    # using GStreamer
+    # see https://github.com/slgrobotics/camera_publisher and robots/dragger/config/camera_arducam.yaml
+    camera_publisher_gs_node = Node(
+        package='cv_basics',
+        namespace=namespace,
+        executable='img_publisher_gs',
+        name='camera_publisher_gs',
+        output='screen',
+        parameters=[
+            camera_params_file,
+        ],
+    )
+
     return LaunchDescription([
         ldlidar_node,
         bno08x_driver_node,
         #mpu9250_driver_node,
         gps_node,
         ekf_imu_odom,
+        camera_publisher_gs_node,
         #oakd_camera
     ])
