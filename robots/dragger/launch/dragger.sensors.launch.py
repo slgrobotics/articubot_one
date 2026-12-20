@@ -132,6 +132,8 @@ def generate_launch_description():
             # Covariance is (HDOP * EPE)^2. Receiver GST error estimates,
             # when present, override this fallback.
             {'epe_quality1': 4.0},
+            # DGPS/SBAS fixes can still drift by several meters.
+            {'epe_quality2': 2.0},
         ],
         remappings=[("fix", "gps/fix")]
     )
