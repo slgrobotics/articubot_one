@@ -198,9 +198,9 @@ def generate_launch_description():
 
     # Localizers are run with a delay to allow the IMU and odometry to stabilize
     # Navigation stack is run with a further delay to allow the map to stabilize
-    loc_delay = 18.0    # seconds
+    loc_delay = 18.0     # seconds
     nav_delay = 25.0
-    op_delay = 30.0     # seconds - after navigation is running, we can start operator webpage
+    op_delay = 30.0      # seconds - after navigation is running, we can start operator webpage
     survey_delay = 40.0  # seconds - after navigation is running, we can start wifi survey
 
     delayed_loc = delayed_include(loc_delay, "LOCALIZERS", localizers_include)

@@ -249,24 +249,6 @@ def generate_launch_description():
         }
     )
 
-    # -------------------------------------------------------
-    # Timed includes — Localizers first, Nav2 after
-    #
-    # Note: TimerAction does not work inside included launch files:
-    #       https://chatgpt.com/s/t_691df1a57c6c819194bea42f267a8570
-    # -------------------------------------------------------
-
-    # Localizers are run with a delay to allow the IMU and odometry to stabilize
-    # Navigation stack is run with a further delay to allow the map to stabilize
-    loc_delay = 20.0    # seconds
-    nav_delay = 30.0
-    survey_delay = 40.0  # seconds - after navigation is running, we can start wifi survey
-
-    delayed_loc = delayed_include(loc_delay, "LOCALIZERS", localizers_include)
-    delayed_nav = delayed_include(nav_delay, "NAVIGATION", navigation_include)
-    delayed_wifi_survey = delayed_include(survey_delay, "WIFI_SURVEY", wifi_survey_include)
-    delayed_wifi_survey_v2 = delayed_include(survey_delay, "WIFI_SURVEY_V2", wifi_survey_v2_include)
-
     # see https://github.com/wimblerobotics/robot_operator_webpage
     operator_include = include_launch(
         "robot_operator",
@@ -279,6 +261,26 @@ def generate_launch_description():
             "use_sim_time": use_sim_time,
         },
     )
+
+    # -------------------------------------------------------
+    # Timed includes — Localizers first, Nav2 after
+    #
+    # Note: TimerAction does not work inside included launch files:
+    #       https://chatgpt.com/s/t_691df1a57c6c819194bea42f267a8570
+    # -------------------------------------------------------
+
+    # Localizers are run with a delay to allow the IMU and odometry to stabilize
+    # Navigation stack is run with a further delay to allow the map to stabilize
+    loc_delay = 20.0     # seconds
+    nav_delay = 30.0
+    op_delay = 40.0      # seconds - after navigation is running, we can start operator webpage
+    survey_delay = 45.0  # seconds - after navigation is running, we can start wifi survey
+
+    delayed_loc = delayed_include(loc_delay, "LOCALIZERS", localizers_include)
+    delayed_nav = delayed_include(nav_delay, "NAVIGATION", navigation_include)
+    delayed_operator = delayed_include(op_delay, "OPERATOR_WEBPAGE", operator_include)
+    delayed_wifi_survey = delayed_include(survey_delay, "WIFI_SURVEY", wifi_survey_include)
+    delayed_wifi_survey_v2 = delayed_include(survey_delay, "WIFI_SURVEY_V2", wifi_survey_v2_include)
 
     # -------------------------------------------------------
     # GROUP EVERYTHING UNDER A NAMESPACE FOR MULTI-ROBOT
@@ -299,7 +301,7 @@ def generate_launch_description():
         sonars_sim_include,
         delayed_loc,
         delayed_nav,
-        operator_include,
+        delayed_operator,
         # Make sure the correct branch of the Wi-Fi survey is cloned and built in ~/robot_ws/src/wifi_logger_visualizer
         # only one of these two will be included, based on wifi_version launch argument:
         #delayed_wifi_survey,
