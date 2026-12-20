@@ -38,6 +38,13 @@
     <xacro:property name="battery_start_draining" value="true"/>
     <xacro:include filename="../../../description/battery.xacro" />
 
+    <!-- Separate front RGB camera for simulation, matching Dragger's camera. -->
+    <xacro:if value="$(arg sim_mode)">
+        <xacro:property name="camera_offset_x" value="${wheel_offset_x + 0.14}"/>
+        <xacro:property name="camera_offset_z" value="${chassis_top_offset + 0.20}"/>
+        <xacro:include filename="../../../description/camera.xacro" />
+    </xacro:if>
+
     <xacro:property name="camera_oakd_offset_x" value="${wheel_offset_x + 0.03}"/>
     <xacro:property name="camera_oakd_offset_z" value="${chassis_top_offset + 0.115}"/>
     <!-- URDF definitions for OAK-D Lite camera and Gazebo sim sensor -->
