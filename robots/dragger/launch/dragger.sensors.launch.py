@@ -1,7 +1,8 @@
 from launch import LaunchDescription
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
 from launch_ros.substitutions import FindPackageShare
-from launch_ros.actions import Node
+from launch_ros.actions import ComposableNodeContainer, Node
+from launch_ros.descriptions import ComposableNode
 from articubot_one.launch_utils.helpers import include_launch
 
 #
@@ -114,7 +115,7 @@ def generate_launch_description():
     )
 
     # GPS node - https://github.com/slgrobotics/robots_bringup/blob/main/Docs/Sensors/GPS.md
-    gps_node = Node(
+    nmea_gps_node = Node(
         package='nmea_navsat_driver',
         executable='nmea_serial_driver',
         output='screen',
@@ -136,6 +137,62 @@ def generate_launch_description():
             {'epe_quality2': 2.0},
         ],
         remappings=[("fix", "gps/fix")]
+    )
+
+    # ublox_dgnss_node publishes native u-blox UBX messages containing position, covariance, and fix status.
+    #
+    # ublox_nav_sat_fix_hp_node combines three of those messages:
+    # - ubx_nav_hp_pos_llh — high-precision geographic coordinates.
+    # - ubx_nav_cov — receiver-generated covariance.
+    # - ubx_nav_status — GNSS fix status.
+    # It publishes a standard sensor_msgs/msg/NavSatFix on /gps/fix, which is what robot_localization's navsat_transform_node expects.
+    #
+    # Both components run inside the same container. The second component is effectively a message converter.
+
+    # ZED-F9P GPS rover (udev alias /dev/ttyGPS_MAIN).
+    # ublox_dgnss uses native USB, discovering the connected F9P automatically.
+    # A future moving base on /dev/ttyGPS_SEC will need a distinct USB serial string.
+    gps_namespace = PathJoinSubstitution(['/', namespace, 'gps'])
+    ublox_gps_node = ComposableNodeContainer(
+        package='rclcpp_components',
+        executable='component_container',
+        arguments=['--executor-type', 'multi-threaded'],
+        name='ublox_container',
+        namespace=gps_namespace,
+        output='screen',
+        composable_node_descriptions=[
+            ComposableNode(
+                package='ublox_dgnss_node',
+                plugin='ublox_dgnss::UbloxDGNSSNode',
+                name='ublox_dgnss',
+                namespace=gps_namespace,
+                parameters=[{
+                    'use_sim_time': use_sim_time,
+                    'DEVICE_FAMILY': 'F9P',
+                    # 'DEVICE_SERIAL_STRING': 'MAIN',  # USB descriptor when multiple F9Ps are connected
+                    'FRAME_ID': 'gps_link',
+                    'CFG_RATE_MEAS': 100,  # ms
+                    'CFG_RATE_NAV': 1,    # 10 Hz
+                    'CFG_MSGOUT_UBX_NAV_HPPOSLLH_USB': 1,
+                    'CFG_MSGOUT_UBX_NAV_COV_USB': 1,
+                    'CFG_MSGOUT_UBX_NAV_STATUS_USB': 1,
+                    'CFG_MSGOUT_UBX_RXM_RTCM_USB': 1,
+                    'CFG_USBOUTPROT_NMEA': False,
+                    'CFG_USBOUTPROT_UBX': True,
+                    'CFG_TMODE_MODE': 0,  # Rover
+                    # UART2 is reserved for RTCM from the future moving base.
+                    #'CFG_UART2_BAUDRATE': 460800,
+                    'CFG_UART2INPROT_RTCM3X': True,
+                }],
+            ),
+            ComposableNode(
+                package='ublox_nav_sat_fix_hp_node',
+                plugin='ublox_nav_sat_fix_hp::UbloxNavSatHpFixNode',
+                name='ublox_nav_sat_fix_hp',
+                namespace=gps_namespace,
+                parameters=[{'use_sim_time': use_sim_time}],
+            ),
+        ],
     )
 
     # We need to run an EKF filter here to ensure its output stabilizes before starting SLAM Toolbox or other Localizers.
@@ -199,7 +256,8 @@ def generate_launch_description():
         ldlidar_node,
         bno08x_driver_node,
         #mpu9250_driver_node,
-        gps_node,
+        #nmea_gps_node,
+        ublox_gps_node,
         ekf_imu_odom,
         camera_publisher_gs_node,
         #oakd_camera
