@@ -249,26 +249,38 @@ prepared the 5 Hz launch for field testing.
 
 ## Recover a missing serial port
 
-After one shutdown, both boards appeared in `lsusb`, but the main
-receiver had no `ttyACM` device. Its USB interfaces showed `Driver=[none]`.
-Rebinding the Linux `cdc_acm` driver restored the alias and preserved RAM
-for the audit.
+After stopping the GPS launch, we sometimes saw both F9Ps in `lsusb` while
+`/dev/ttyGPS_MAIN` was missing. The audit then failed at `os.path.samefile`.
+The main USB interface showed `Driver=[none]` in `lsusb -t`. Reattaching
+`cdc_acm` restored the serial port without power-cycling the receivers.
+
+Stop the parent launch first so it cannot respawn the drivers. Keep both
+boards powered if you want to audit the settings left in RAM. Run on Dragger
+with both boards connected, `fuser` (from `psmisc`) and `udevadm` installed.
 
 ```bash
-lsusb -t
+cd ~/robot_ws
 ps -ef | grep '[u]blox_dgnss'
-cat /sys/bus/usb/devices/4-1.1/serial
+lsusb -t
+sudo src/articubot_one/scripts/u-blox/dragger_usb_rebind.sh
 ```
 
-Only use the following example if the drivers have stopped, the main
-receiver is still at `4-1.1`, its serial is `d84cb288de` and its
-communications interface is unbound. USB topology can change.
+The [rebind helper](https://github.com/slgrobotics/articubot_one/blob/lyrical/scripts/u-blox/dragger_usb_rebind.sh)
+finds the two `1546:01a9` devices by the programmed serials in the hardware
+table. It checks both boards before binding an unclaimed control interface
+to `cdc_acm`. It leaves existing bindings in place and sends no UBX commands.
+Expect an `OK` line for each alias. The `ttyACM` numbers can change.
 
-```bash
-echo '4-1.1:1.0' | sudo tee /sys/bus/usb/drivers/cdc_acm/bind
-udevadm settle
-ls -l /dev/ttyGPS_*
-```
+- **Busy device.** Run `sudo fuser -v` with the printed `/dev/bus/usb/...`
+  path. Stop the owning application and retry.
+- **Missing receiver.** Check `lsusb -d 1546:01a9`. If a board was replaced,
+  update the expected serial in the helper, serial utility and GPS launch.
+- **Missing or swapped alias.** Check the physical USB ports and the
+  `ID_PATH` rules in `/etc/udev/rules.d/99-robot.rules`. Rebinding cannot
+  repair incorrect udev rules.
+
+Once both aliases pass, repeat the [receiver audit](#identify-both-receivers)
+before restarting ROS.
 
 -----------------------
 
