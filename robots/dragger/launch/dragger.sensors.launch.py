@@ -149,22 +149,45 @@ def generate_launch_description():
         'DEVICE_FAMILY': 'F9P',
         'CFG_TMODE_MODE': 0,  # Neither antenna is a fixed reference station.
         'CFG_NAVSPG_DYNMODEL': 4,  # Automotive
+        'CFG_NAVSPG_FIXMODE': 3,  # Automatic 2D/3D
+        'CFG_NAVSPG_UTCSTANDARD': 3,  # USNO
+        'CFG_NAVHPG_DGNSSMODE': 3,  # Allow RTK fixed solutions
+        'CFG_ODO_USE_ODO': False,
+        'CFG_ODO_USE_COG': False,
+        'CFG_ODO_OUTLPVEL': False,
+        'CFG_ODO_OUTLPCOG': False,
+        'CFG_SEC_JAMDET_SENSITIVITY_HI': True,
         'CFG_RATE_MEAS': 200,  # 5 Hz on both receivers
         'CFG_RATE_NAV': 1,
         'CFG_RATE_TIMEREF': 0,
         # PX4 GNSS mask 19, with QZSS paired with GPS.
         'CFG_SIGNAL_GPS_ENA': True,
+        'CFG_SIGNAL_GPS_L2C_ENA': True,
         'CFG_SIGNAL_QZSS_ENA': True,
+        'CFG_SIGNAL_QZSS_L1CA_ENA': True,
+        'CFG_SIGNAL_QZSS_L1S_ENA': True,
+        'CFG_SIGNAL_QZSS_L2C_ENA': True,
         'CFG_SIGNAL_SBAS_ENA': True,
+        'CFG_SIGNAL_SBAS_L1CA_ENA': True,
         'CFG_SIGNAL_GLO_ENA': True,
+        'CFG_SIGNAL_GLO_L1_ENA': True,
+        'CFG_SIGNAL_GLO_L2_ENA': True,
         'CFG_SIGNAL_GAL_ENA': False,
+        'CFG_SIGNAL_GAL_E5B_ENA': False,
         'CFG_SIGNAL_BDS_ENA': False,
+        'CFG_SIGNAL_BDS_B2_ENA': False,
+        # Both correction streams reach the receivers over UART2.
+        # Disable ROS topic injection while keeping the hardware input active.
+        'RTCM_INPUT_ENABLED': False,
         'CFG_UART2_BAUDRATE': 57600,
         'CFG_UART2INPROT_RTCM3X': True,
         'CFG_UART2INPROT_NMEA': False,
         'CFG_UART2INPROT_UBX': False,
         'CFG_UART2OUTPROT_NMEA': False,
         'CFG_UART2OUTPROT_UBX': False,
+        'CFG_USBINPROT_UBX': True,
+        'CFG_USBINPROT_RTCM3X': True,
+        'CFG_USBINPROT_NMEA': False,
         'CFG_USBOUTPROT_NMEA': False,
         'CFG_USBOUTPROT_UBX': True,
         'CFG_MSGOUT_UBX_NAV_PVT_USB': 1,
