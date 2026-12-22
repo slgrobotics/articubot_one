@@ -1,0 +1,270 @@
+Back to [Main Project Home](https://github.com/slgrobotics/articubot_one/wiki)
+
+-----------------------
+
+# Dual-antenna RTK GPS on Dragger
+
+**Contents:**
+
+- [What is this feature for?](#what-is-this-feature-for)
+- [Hardware and wiring](#hardware-and-wiring)
+- [Identify both receivers](#identify-both-receivers)
+- [Program USB serials once](#program-usb-serials-once)
+- [Launch the dual receivers](#launch-the-dual-receivers)
+- [Check the two correction links](#check-the-two-correction-links)
+- [What we observed on Dragger](#what-we-observed-on-dragger)
+- [Recover a missing serial port](#recover-a-missing-serial-port)
+
+-------------
+
+## What is this feature for?
+
+A single GPS antenna can tell Dragger where it is. When Dragger stops,
+its direction of travel no longer tells us which way it faces. With one
+antenna behind the other, the robot can use the line between them to find
+its heading even before it starts moving.
+
+Real-time kinematic positioning (RTK) uses satellite measurements from a
+second receiver to improve accuracy. Dragger uses this twice. A nearby
+station helps the robot find its position on the map. The rear receiver
+helps the front receiver measure the direction between the two antennas.
+
+**Test status.** Both ROS 2 drivers ran together and reported matching GPS
+times. The dual-antenna launch configuration passed build and namespace
+checks. We still need to demonstrate a fixed baseline, stationary heading
+and absolute RTK position on Dragger.
+
+## Hardware and wiring
+
+We used two SparkFun boards with u-blox ZED-F9P receivers, firmware
+HPG 1.51 and protocol 27.50. Both connect directly to the onboard computer
+over USB. RTCM3 is the correction message format on the serial links.
+
+```text
+Nearby reference station
+          |
+     telemetry radio
+          | RTCM3 at 57600 baud
+          v
+   UART2 RX   Secondary F9P (moving base)  USB -- /dev/ttyGPS_SEC
+   UART2 TX
+          | moving-base RTCM3 at 57600 baud
+          v
+   UART2 RX   Main F9P (rover)             USB -- /dev/ttyGPS_MAIN
+```
+
+The secondary generates its own moving-base messages. Its UART2 receive
+and transmit lines share one baud rate, so changing the inter-receiver rate
+also affects the radio input. Both receivers use 8 data bits, no parity
+and one stop bit. Keep the existing wiring and 57600 baud on both ends.
+
+| Role | USB serial and chip ID | ROS frame | Antenna location |
+|---|---|---|---|
+| Main rover | `d84cb288de` | `gps_link` | Above `base_link`, 0.75 m above the floor |
+| Secondary moving base | `bc405281dc` | `gps_secondary_link` | Centered 0.53 m behind `base_link`, at its height |
+
+The antennas are at different heights. On level ground, **0.53 m is the
+horizontal separation**. The full three-dimensional baseline is longer.
+
+## Identify both receivers
+
+Run the commands on Dragger from the ROS workspace root. The Python tools
+use the standard library and Linux utilities `fuser` and `udevadm`. Stop
+both driver processes and their parent launch before opening the serial
+ports. Keep the boards powered to inspect settings left in RAM.
+
+```bash
+cd ~/robot_ws
+lsusb -d 1546:01a9
+ls -l /dev/ttyGPS_* /dev/serial/by-id/
+sudo fuser -v /dev/ttyGPS_MAIN /dev/ttyGPS_SEC
+python3 src/articubot_one/scripts/u-blox/dragger_f9p_audit.py | tee ~/dragger_f9p_audit.txt
+grep -E '^(===|FWVER|PROTVER|MOD=|SEC-UNIQID|RAM 0x(40530001|30210001|30210002|10750004))' ~/dragger_f9p_audit.txt
+```
+
+The [read-only audit](https://github.com/slgrobotics/articubot_one/blob/lyrical/scripts/u-blox/dragger_f9p_audit.py)
+polls both receivers. Each configuration row shows the layer, key, raw
+bytes and unsigned integer value. RAM is the active configuration. BBR is
+battery-backed RAM. FLASH survives loss of power. Our first audit returned
+1,499 RAM keys per receiver before the next page request returned a negative
+acknowledgment (NAK). A NAK alone does not prove that a layer is empty.
+
+Dragger's `/etc/udev/rules.d/99-robot.rules` assigns the main and secondary
+aliases by physical USB port (`1.1` and `1.2` respectively). The Linux
+`ttyACM` numbers swapped during testing. Always check the chip IDs against
+the table before programming a replacement board or moving a cable.
+
+## Program USB serials once
+
+Both boards originally advertised the same product name and no USB serial.
+Only one u-blox entry appeared under `/dev/serial/by-id/`. The ROS driver
+opens devices through libusb and selects by USB serial, so the two udev
+aliases alone could not select the correct boards. See the
+[driver's multi-device instructions](https://github.com/aussierobots/ublox_dgnss/blob/main/README.md#multi-device-scenarios).
+
+**Dragger's two boards are already programmed.** For these boards, skip to
+`verify`. For replacement hardware, first match the audited IDs to the
+physical roles and update both the
+[serial utility](https://github.com/slgrobotics/articubot_one/blob/lyrical/scripts/u-blox/dragger_usb_serial.py)
+and the launch file. The utility checks both IDs before the first write.
+
+```bash
+python3 src/articubot_one/scripts/u-blox/dragger_usb_serial.py preview
+```
+
+Only run the following command when the preview shows the intended changes.
+It writes the four USB serial fields (`CFG-USB-SERIAL_NO_STR0` through
+`STR3`) to FLASH and BBR as needed. It leaves the active RAM settings alone.
+
+```bash
+python3 src/articubot_one/scripts/u-blox/dragger_usb_serial.py program
+```
+
+After programming, remove both USB and external board power, reconnect
+both boards and verify before starting ROS.
+
+```bash
+python3 src/articubot_one/scripts/u-blox/dragger_usb_serial.py verify
+ls -l /dev/serial/by-id/
+```
+
+Expect two PASS results and two distinct u-blox entries. Before cycling
+power, Linux and RAM still showed blank serials. Afterward, Linux, RAM and
+FLASH matched the chip IDs. BBR returned NAK on both boards. The corrected
+verifier accepts that result and rejects a conflicting BBR value.
+
+## Launch the dual receivers
+
+The [Dragger sensor launch](https://github.com/slgrobotics/articubot_one/blob/lyrical/robots/dragger/launch/dragger.sensors.launch.py)
+starts two independent `ublox_dgnss_node` processes and one
+`ublox_nav_sat_fix_hp_node` converter. We tested device selection with
+ROS 2 Lyrical and `ublox_dgnss` 0.7.5. Build after updating the workspace.
+
+```bash
+cd ~/robot_ws
+source /opt/ros/lyrical/setup.bash
+colcon build --packages-select articubot_one
+source install/setup.bash
+ros2 launch articubot_one dragger.sensors.launch.py
+```
+
+This also starts Dragger's other sensors and local EKF. Normal
+`dragger.launch.py` already includes this file. Run only one bringup and
+stop any standalone GPS drivers first.
+
+We adapted the working PX4 lawnmower profile `50005_lawnMower1_config`.
+The launch leaves the programmed serials in place. Avoid copying the
+lawnmower's `GPS_CFG_WIPE` step, which requests a configuration wipe.
+
+| Setting | Main | Secondary |
+|---|---|---|
+| USB selector | `d84cb288de` | `bc405281dc` |
+| Navigation | Automotive, 200 ms, 5 Hz | Same |
+| Signals | GPS, QZSS, SBAS, GLONASS | Same |
+| Fixed station or survey-in mode | Disabled | Disabled |
+| UART2 RTCM3 input | From secondary | From radio |
+| UART2 RTCM3 output | Disabled | MSM4 1074, 1084, 1094, 1124 plus 1230 and 4072.0 |
+| USB diagnostics | NAV-PVT, RXM-RTCM, MON-COMMS, NAV-SIG | Same |
+
+The profile enables MSM4 outputs for four constellations while disabling
+Galileo and BeiDou tracking. Expect observations only for tracked signals.
+Message 4072.0 supplies the moving reference position each epoch. The
+[ZED-F9P integration manual](https://content.u-blox.com/sites/default/files/ZED-F9P_IntegrationManual_UBX-18010802.pdf)
+describes the moving-base protocol and communication port IDs.
+
+## Check the two correction links
+
+Start outdoors with Dragger stationary and both antennas in clear view of
+the sky. Check the launch terminal for the two expected `ubx sec unique_id` values.
+Run these checks in a second sourced terminal, adding the robot namespace
+prefix if set.
+
+```bash
+ros2 node list | grep ublox
+for role in main secondary; do
+    timeout 8 ros2 topic echo /gps/$role/ubx_nav_pvt --once
+    timeout 8 ros2 topic echo /gps/$role/ubx_rxm_rtcm --once
+    timeout 8 ros2 topic echo /gps/$role/ubx_mon_comms --once
+done
+timeout 8 ros2 topic echo /gps/main/ubx_nav_rel_pos_ned --once
+timeout 8 ros2 topic echo /gps/fix --once
+```
+
+A listed topic can have no messages. Compare two MON-COMMS samples several
+seconds apart. Use the complete port ID **513 (0x0201)** for physical
+UART2. IDs 0x0200 and 0x0101 are reserved. We initially mistook their
+large mirrored byte counts for external traffic.
+
+1. **Radio to secondary.** Look for increasing received bytes, valid
+   RXM-RTCM messages with `crc_failed: false` and observations marked
+   `msg_used: 2`. Check `/gps/secondary/ubx_nav_sig` for the correction
+   source. A NAV-PVT `diff_soln` flag can come from satellite-based
+   augmentation (SBAS). Check the secondary's `carr_soln.status` separately
+   for RTK float (1) or fixed (2).
+2. **Secondary to main.** Check the main's RXM-RTCM for observations and
+   4072 subtype 0. On NAV-RELPOSNED, look for `is_moving` (moving-base
+   mode), `gnss_fix_ok`, `rel_pos_valid`, `rel_pos_heading_valid` and
+   `carr_soln.status: 2`. Check that `ref_pos_miss` and `ref_obs_miss`
+   are false. A fixed relative solution can exist without absolute RTK.
+
+For a level-ground check, compute north in meters as
+`0.01 * rel_pos_n + 0.0001 * rel_pos_hp_n`, and east the same way using
+the east fields. Check that `hypot(north, east)` is close to 0.53 m.
+The vector runs from the rear antenna to the front, so no 180° reversal
+is needed. Multiply `rel_pos_heading` by 0.00001 for degrees clockwise
+from true north. Check it against a known direction while stationary.
+
+The converter combines the main receiver's high-precision position,
+covariance and fix status into `/gps/fix`. Heading remains a raw UBX
+measurement. The launch does not yet feed GPS yaw into the EKF.
+
+## What we observed on Dragger
+
+These measurements came from the initial **1 Hz CLI tests** before we
+prepared the 5 Hz launch for field testing.
+
+- Both drivers delivered 24 matching GPS epochs in one sample. The main
+  used 6–9 satellites and the secondary used 31–32. Median horizontal
+  accuracy estimates were 6.82 m and 1.10 m respectively. Recheck sky
+  visibility and antenna connections if this disparity persists outdoors.
+- On the secondary, signal records showed SBAS corrections. After we set
+  UART2 to 57600 and enabled RTCM3 input, all 25,739 bytes received in
+  30 seconds were skipped. There were no overruns or RXM-RTCM notifications.
+  The cause is unresolved. Check the radio output and reference station
+  stream before relying on absolute RTK.
+- ROS startup readback showed 232 for the measurement interval and 0 for
+  UART2 baud. A direct RAM audit found 1000 ms on both boards and 38400
+  (main) and 57600 (secondary). The ROS values match the low bytes
+  of the hardware values. We suspect truncation during readback. To verify the new launch,
+  stop the drivers without cycling power and audit again. Expect
+  `0x30210001 = 200`, `0x30210002 = 1` and `0x40530001 = 57600` on both.
+- The secondary disappeared from the ROS graph once during parameter
+  changes. After restarting both processes, both published diagnostics.
+  We did not establish the cause.
+
+## Recover a missing serial port
+
+After one shutdown, both boards appeared in `lsusb`, but the main
+receiver had no `ttyACM` device. Its USB interfaces showed `Driver=[none]`.
+Rebinding the Linux `cdc_acm` driver restored the alias and preserved RAM
+for the audit.
+
+```bash
+lsusb -t
+ps -ef | grep '[u]blox_dgnss'
+cat /sys/bus/usb/devices/4-1.1/serial
+```
+
+Only use the following example if the drivers have stopped, the main
+receiver is still at `4-1.1`, its serial is `d84cb288de` and its
+communications interface is unbound. USB topology can change.
+
+```bash
+echo '4-1.1:1.0' | sudo tee /sys/bus/usb/drivers/cdc_acm/bind
+udevadm settle
+ls -l /dev/ttyGPS_*
+```
+
+-----------------------
+
+Back to [Main Project Home](https://github.com/slgrobotics/articubot_one/wiki)
