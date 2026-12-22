@@ -13,6 +13,7 @@ Back to [Main Project Home](https://github.com/slgrobotics/articubot_one/wiki)
 - [Launch the dual receivers](#launch-the-dual-receivers)
 - [Check the two correction links](#check-the-two-correction-links)
 - [What we observed on Dragger](#what-we-observed-on-dragger)
+- [Test the telemetry radio baud rate](#test-the-telemetry-radio-baud-rate)
 - [Recover a missing serial port](#recover-a-missing-serial-port)
 
 -------------
@@ -246,6 +247,50 @@ prepared the 5 Hz launch for field testing.
 - The secondary disappeared from the ROS graph once during parameter
   changes. After restarting both processes, both published diagnostics.
   We did not establish the cause.
+
+## Test the telemetry radio baud rate
+
+Use the [baud sweep](https://github.com/slgrobotics/articubot_one/blob/lyrical/scripts/u-blox/dragger_radio_baud.py)
+when the secondary F9P receives bytes on UART2 but skips them. Our first
+30-second tests at 57600, 38400 and 115200 baud each produced zero parsed
+RTCM3 frames. The expanded test checks eight rates without changing the radio.
+
+Keep Dragger stationary and the reference station and radio transmitting.
+Stop GPS bringup, including the parent launch. The secondary shares one
+UART2 baud rate for RX and TX, so changing it temporarily interrupts the
+moving-base link to the main receiver. If `/dev/ttyGPS_SEC` is missing,
+[recover the serial port](#recover-a-missing-serial-port) first.
+
+Run the read-only preflight on Dragger. It verifies the secondary USB serial,
+chip ID and RTCM3 input setting, then prints the starting rate and counters.
+
+```bash
+cd ~/robot_ws
+python3 -u src/articubot_one/scripts/u-blox/dragger_radio_baud.py
+```
+
+To start the sweep, add `--run`.
+
+```bash
+python3 -u src/articubot_one/scripts/u-blox/dragger_radio_baud.py --run
+```
+
+The script tests 9600, 19200, 38400, 57600, 115200, 230400, 460800 and
+921600 baud in order. Each rate gets 3 seconds to settle and 30 seconds
+of measurement, about 4 minutes 24 seconds total. Each row shows changes
+in the secondary's physical UART2 counters during that sample.
+
+- Look for a rising `RTCM3` count with few skipped bytes and no overruns.
+  Repeat a promising result with the radio link active before changing the
+  launch configuration. Byte counts alone cannot identify the baud rate.
+- If every row shows zero parsed frames, check the radio link and inspect
+  the raw radio output. A garage test can check framing even without an RTK fix.
+
+Only the secondary's UART2 baud setting in RAM changes. On completion or
+Ctrl+C, the script attempts to restore the original rate, even if another
+rate worked. Look for `Verified restored UART2` before restarting GPS.
+If power or USB is lost or the process is forcibly killed, run the read-only
+preflight again and compare the rate with the starting value.
 
 ## Recover a missing serial port
 
