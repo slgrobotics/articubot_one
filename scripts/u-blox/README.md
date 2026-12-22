@@ -135,7 +135,7 @@ verifier accepts that result and rejects a conflicting BBR value.
 
 ## Launch the dual receivers
 
-The [Dragger sensor launch](https://github.com/slgrobotics/articubot_one/blob/lyrical/robots/dragger/launch/dragger.sensors.launch.py)
+The [Dragger GPS launch](https://github.com/slgrobotics/articubot_one/blob/lyrical/robots/dragger/launch/dragger.gps.launch.py)
 starts two independent `ublox_dgnss_node` processes and one
 `ublox_nav_sat_fix_hp_node` converter. We tested device selection with
 ROS 2 Lyrical and `ublox_dgnss` 0.7.5. Build after updating the workspace.
@@ -145,12 +145,17 @@ cd ~/robot_ws
 source /opt/ros/lyrical/setup.bash
 colcon build --packages-select articubot_one
 source install/setup.bash
-ros2 launch articubot_one dragger.sensors.launch.py
+ros2 launch articubot_one dragger.gps.launch.py
 ```
 
-This also starts Dragger's other sensors and local EKF. Normal
-`dragger.launch.py` already includes this file. Run only one bringup and
-stop any standalone GPS drivers first.
+For standalone troubleshooting, the command above starts only GPS components.
+Both `dragger.sensors.launch.py` and the full `dragger.launch.py` already
+include this GPS launch. Stop the standalone launch before starting either.
+
+To use the serial NMEA receiver, install `nmea_navsat_driver`, comment out
+the UBX `gps_nodes` line near the end of `dragger.gps.launch.py`, uncomment
+the NMEA line and rebuild. NMEA uses `/dev/ttyUSBGPS` at 115200 baud.
+Both choices publish `/gps/fix`. The checks below assume dual UBX.
 
 We adapted the working PX4 lawnmower profile `50005_lawnMower1_config`.
 The launch leaves the programmed serials in place. Avoid copying the
