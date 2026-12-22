@@ -28,6 +28,25 @@
         </collision>
     </link>
 	
+    <!-- Dual-antenna robots supply all three chassis-relative secondary offsets. -->
+    <xacro:property name="gps_sec_offset_x" default="${None}"/>
+    <xacro:if value="${gps_sec_offset_x is not None}">
+        <joint name="gps_secondary_joint" type="fixed">
+            <parent link="chassis_link"/>
+            <child link="gps_secondary_link"/>
+            <origin xyz="${gps_sec_offset_x} ${gps_sec_offset_y} ${gps_sec_offset_z}" rpy="0 0 0"/>
+        </joint>
+
+        <link name="gps_secondary_link">
+            <visual>
+                <geometry>
+                    <cylinder radius="0.05" length="0.02"/>
+                </geometry>
+                <material name="sensor_yellow"/>
+            </visual>
+        </link>
+    </xacro:if>
+
 	<!-- See https://medium.com/@bytesrobotics/a-review-of-the-ros2-urdf-gazebo-sensor-91e947c633d7
              https://docs.nav2.org/tutorials/docs/navigation2_with_gps.html
              http://sdformat.org/spec?elem=sensor -->
