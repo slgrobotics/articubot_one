@@ -14,6 +14,7 @@ Back to [Main Project Home](https://github.com/slgrobotics/articubot_one/wiki)
 - [Check the two correction links](#check-the-two-correction-links)
 - [What we observed on Dragger](#what-we-observed-on-dragger)
 - [Test the telemetry radio baud rate](#test-the-telemetry-radio-baud-rate)
+- [Capture raw telemetry on the Raspberry Pi](#capture-raw-telemetry-on-the-raspberry-pi)
 - [Recover a missing serial port](#recover-a-missing-serial-port)
 
 -------------
@@ -291,6 +292,76 @@ Ctrl+C, the script attempts to restore the original rate, even if another
 rate worked. Look for `Verified restored UART2` before restarting GPS.
 If power or USB is lost or the process is forcibly killed, run the read-only
 preflight again and compare the rate with the starting value.
+
+## Capture raw telemetry on the Raspberry Pi
+
+All eight rates in the secondary F9P sweep returned zero parsed RTCM3
+frames on Dragger. The [telemetry capture tool](https://github.com/slgrobotics/articubot_one/blob/lyrical/scripts/u-blox/telemetry_radio_capture.py)
+listens directly to the radio TX wire. It changes only the Pi UART settings,
+so the F9Ps can keep running while you capture. It requires Python 3 on
+Linux and read access to the UART.
+
+**Check the voltage first.** With power off, connect a compatible 3.3 V
+radio TX to GPIO15 (physical pin 10, RXD0) in parallel with the secondary
+F9P RX. Connect common ground to pin 6. Leave Pi TX and power pins
+disconnected. Use a suitable level shifter for 5 V signals. See the
+[Raspberry Pi UART guide](https://www.raspberrypi.com/documentation/computers/configuration.html#configure-uarts).
+
+On Dragger's Pi 5, GPIO15 maps to `/dev/ttyAMA0`. Check the mapping and
+make sure the port is free before starting.
+
+```bash
+sudo pinctrl get 15
+cat /sys/class/tty/console/active
+cat /proc/cmdline
+systemctl is-active serial-getty@ttyAMA0.service
+sudo fuser -v /dev/ttyAMA0
+```
+
+The script refuses an active kernel console. Dragger originally had
+`console=ttyAMA0,115200`. With SSH or another login available, disable
+the UART login console and keep the UART hardware enabled. If editing
+`/boot/firmware/cmdline.txt`, back it up, remove only the console argument
+for that UART and preserve the single line and `console=tty1`. Reboot
+and repeat the checks. Stop any other readers to avoid splitting the data.
+
+From the workspace root, run the full sweep or select one rate for a longer
+capture. No ROS build or ROS environment is required.
+
+```bash
+cd ~/robot_ws
+python3 -u src/articubot_one/scripts/u-blox/telemetry_radio_capture.py
+```
+
+```bash
+python3 -u src/articubot_one/scripts/u-blox/telemetry_radio_capture.py \
+    --port /dev/ttyAMA0 --baud 57600 --seconds 60 --output ~/radio-captures
+```
+
+The default sweep samples 9600, 19200, 38400, 57600, 115200, 230400,
+460800 and 921600 baud at 8N1 for 30 seconds each, about four minutes.
+The tool discards 250 ms of settling traffic per rate. It prints a new
+timestamped directory under the working directory or `--output` parent.
+Each `<baud>.bin` preserves the received bytes. `summary.json` records
+byte counts, the first 32 bytes in hex, valid frames by protocol and
+message, and station IDs for supported RTCM layouts. Ctrl+C keeps the
+partial binary file. The summary covers completed rates only.
+
+To decode a file again, supply its actual path. This works without the Pi.
+
+```bash
+python3 src/articubot_one/scripts/u-blox/telemetry_radio_capture.py --analyze /path/to/57600.bin
+```
+
+- Look for repeated CRC-24Q-valid RTCM3 frames, especially station and
+  observation messages. A high byte count alone proves little.
+- UBX and NMEA counts require valid checksums. MAVLink 1 and 2 detection
+  checks frame CRCs for common telemetry IDs, including 109 (RADIO_STATUS),
+  123 (GPS_INJECT_DATA) and 233 (GPS_RTCM_DATA). If installed, `pymavlink`
+  extends coverage to its common dialect. MAVLink signatures are not verified.
+- A MAVLink correction packet is encapsulated. The tool counts the outer
+  frame without forwarding or reassembling corrections. Unknown protocols,
+  bad checksums and incomplete frames remain available in the raw capture.
 
 ## Recover a missing serial port
 
