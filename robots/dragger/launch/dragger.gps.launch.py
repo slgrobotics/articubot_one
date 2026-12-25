@@ -23,9 +23,10 @@ See scripts/u-blox/README.md for USB serial setup and RTK diagnostics.
 
 
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument
+from launch.actions import DeclareLaunchArgument, ExecuteProcess, LogError
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
 from launch_ros.actions import Node
+from launch_ros.substitutions import FindPackageShare
 
 
 def generate_launch_description():
@@ -60,8 +61,7 @@ def generate_launch_description():
     )
 
     # RTK GPS nodes -
-    # Dragger's F9Ps share the PX4 lawnmower profile. UART2 on the moving
-    # base receives radio corrections and sends its own RTCM to the rover.
+    # Both F9Ps use the signal selection from the successful 5 Hz TX2 test.
     gps_namespace = PathJoinSubstitution(['/', namespace, 'gps'])
     main_namespace = PathJoinSubstitution([gps_namespace, 'main'])
     secondary_namespace = PathJoinSubstitution([gps_namespace, 'secondary'])
@@ -81,22 +81,25 @@ def generate_launch_description():
         'CFG_RATE_MEAS': 200,  # 5 Hz on both receivers
         'CFG_RATE_NAV': 1,
         'CFG_RATE_TIMEREF': 0,
-        # PX4 GNSS mask 19, with QZSS paired with GPS.
+        # Dual-band GPS, Galileo, BeiDou and GLONASS, plus SBAS and QZSS.
         'CFG_SIGNAL_GPS_ENA': True,
+        'CFG_SIGNAL_GPS_L1CA_ENA': True,
         'CFG_SIGNAL_GPS_L2C_ENA': True,
         'CFG_SIGNAL_QZSS_ENA': True,
         'CFG_SIGNAL_QZSS_L1CA_ENA': True,
-        'CFG_SIGNAL_QZSS_L1S_ENA': True,
+        'CFG_SIGNAL_QZSS_L1S_ENA': False,  # F9P factory signal profile
         'CFG_SIGNAL_QZSS_L2C_ENA': True,
         'CFG_SIGNAL_SBAS_ENA': True,
         'CFG_SIGNAL_SBAS_L1CA_ENA': True,
         'CFG_SIGNAL_GLO_ENA': True,
         'CFG_SIGNAL_GLO_L1_ENA': True,
         'CFG_SIGNAL_GLO_L2_ENA': True,
-        'CFG_SIGNAL_GAL_ENA': False,
-        'CFG_SIGNAL_GAL_E5B_ENA': False,
-        'CFG_SIGNAL_BDS_ENA': False,
-        'CFG_SIGNAL_BDS_B2_ENA': False,
+        'CFG_SIGNAL_GAL_ENA': True,
+        'CFG_SIGNAL_GAL_E1_ENA': True,
+        'CFG_SIGNAL_GAL_E5B_ENA': True,
+        'CFG_SIGNAL_BDS_ENA': True,
+        'CFG_SIGNAL_BDS_B1_ENA': True,
+        'CFG_SIGNAL_BDS_B2_ENA': True,
         # Both correction streams reach the receivers over UART2.
         # Disable ROS topic injection while keeping the hardware input active.
         'RTCM_INPUT_ENABLED': False,
@@ -104,6 +107,7 @@ def generate_launch_description():
         'CFG_UART2INPROT_RTCM3X': True,
         'CFG_UART2INPROT_NMEA': False,
         'CFG_UART2INPROT_UBX': False,
+        'CFG_UART1OUTPROT_NMEA': False,
         'CFG_UART2OUTPROT_NMEA': False,
         'CFG_UART2OUTPROT_UBX': False,
         'CFG_USBINPROT_UBX': True,
@@ -173,8 +177,25 @@ def generate_launch_description():
         remappings=[('fix', PathJoinSubstitution([gps_namespace, 'fix']))],
     )
 
+    # The installed driver lacks CFG_I2COUTPROT_NMEA. Finish the RAM-only
+    # USB serial operation before either libusb node detaches cdc_acm.
+    def start_ubx(event, context):
+        if context.is_shutdown:
+            return []
+        if event.returncode != 0:
+            return [LogError(msg='F9P preparation failed. GPS nodes were not started.')]
+        return [moving_base, rover, gps_fix]
+
+    prepare_ubx = ExecuteProcess(
+        cmd=['python3', PathJoinSubstitution([
+            FindPackageShare('articubot_one'), 'scripts', 'u-blox', 'dragger_f9p_prepare.py'
+        ])],
+        output='screen',
+        on_exit=start_ubx,
+    )
+
     # Enable exactly one line. Both configurations publish gps/fix.
-    gps_nodes = [moving_base, rover, gps_fix]  # Dual F9P RTK (UBX)
+    gps_nodes = [prepare_ubx]  # Dual F9P RTK (UBX)
     # gps_nodes = [nmea_gps_node]              # Serial NMEA
 
     return LaunchDescription([

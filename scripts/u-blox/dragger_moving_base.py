@@ -17,8 +17,8 @@ a fresh valid 3D fix (up to --fix-timeout, default 120 seconds). The capture
 then runs for --seconds (default 60). RAM is restored even on timeout.
 Default is 1 Hz without radio corrections.
 Use --no-nmea to silence NMEA output on UART1, USB and I2C for this test.
-The default profile retains current signals. After reset, all four major
-constellations at 5 Hz yielded no 4072.0 frames on Dragger.
+The default profile retains current signals. At 5 Hz, use --no-nmea to
+reproduce the successful four-constellation test with --radio.
 Exit 0 means preview or 4072.0 detected, 1 means absent, 2 means an error.
 Detection alone does not establish heading or continuous delivery. A completed run
 saves 57600.bin, settings.json and summary.json under ~/moving-base-captures.
@@ -224,9 +224,10 @@ def run(args):
         print(f"Secondary {uid}, TX2 {BAUD} 8N1, {args.hz:g} Hz ({PERIOD_MS[args.hz]} ms), RTCM input={args.radio}")
         print(f"GNSS {args.gnss}: {', '.join(enabled)}")
         print("UART1, USB and I2C NMEA output:", "disable during test" if args.no_nmea else "unchanged")
-        if args.hz == 5 and {"GPS", "GLONASS", "Galileo", "BeiDou"} <= set(enabled):
-            print("WARNING: Dragger produced no 4072.0 at 5 Hz with all four "
-                  "constellations in Test C.", file=sys.stderr)
+        if args.hz == 5 and not args.no_nmea:
+            print("WARNING: NMEA output is unchanged. At 5 Hz Dragger missed 4072.0 "
+                  "with factory NMEA settings. Use --no-nmea for the tested profile.",
+                  file=sys.stderr)
         for key, value in target.items():
             print(f"{key:#010x}  {initial[key]} -> {value}")
         print("Current NAV-PVT:", position(fd))

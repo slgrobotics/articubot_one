@@ -25,6 +25,13 @@ install(
   DESTINATION share/${PROJECT_NAME}
 )
 
+# Run the F9P preparation script alongside its UBX helper.
+install(FILES
+  scripts/u-blox/dragger_f9p_prepare.py
+  scripts/u-blox/dragger_usb_serial.py
+  DESTINATION share/${PROJECT_NAME}/scripts/u-blox
+)
+
 # Install robot utilities
 install(PROGRAMS
   scripts/run_battery_state_compat.py

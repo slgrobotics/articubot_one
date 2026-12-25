@@ -185,7 +185,17 @@ the UBX `gps_nodes` line near the end of `dragger.gps.launch.py`, uncomment
 the NMEA line and rebuild. NMEA uses `/dev/ttyUSBGPS` at 115200 baud.
 Both choices publish `/gps/fix`. The checks below assume dual UBX.
 
-We adapted the working PX4 lawnmower profile `50005_lawnMower1_config`.
+UBX startup requires both free serial ports, `/dev/ttyGPS_MAIN` and
+`/dev/ttyGPS_SEC`, and the `fuser` command from `psmisc`. The installed
+`ublox_dgnss` 0.7.5 driver lacks `CFG_I2COUTPROT_NMEA`. Before either
+driver claims USB, `dragger_f9p_prepare.py` checks both USB serials and
+chip IDs, disables I2C NMEA in RAM and verifies the setting. If this fails,
+the GPS nodes stay stopped. If needed, [recover the serial ports](#recover-a-missing-serial-port)
+and relaunch. Repeat the launch after receiver power loss. Serial NMEA
+mode skips this step.
+
+We adapted the PX4 lawnmower profile `50005_lawnMower1_config` to use all
+four major constellations and suppress NMEA output on both receivers.
 The launch leaves the programmed serials in place. Avoid copying the
 lawnmower's `GPS_CFG_WIPE` step, which requests a configuration wipe.
 
@@ -193,14 +203,14 @@ lawnmower's `GPS_CFG_WIPE` step, which requests a configuration wipe.
 |---|---|---|
 | USB selector | `d84cb288de` | `bc405281dc` |
 | Navigation | Automotive, 200 ms, 5 Hz | Same |
-| Signals | GPS, QZSS, SBAS, GLONASS | Same |
+| Signals | GPS, GLONASS, Galileo, BeiDou, SBAS and QZSS (L1 C/A and L2C) | Same |
+| NMEA output | Disabled on UART1, UART2, USB and I2C | Same |
 | Fixed station or survey-in mode | Disabled | Disabled |
 | UART2 RTCM3 input | From secondary | From radio |
 | UART2 RTCM3 output | Disabled | MSM4 1074, 1084, 1094, 1124 plus 1230 and 4072.0 |
 | USB diagnostics | NAV-PVT, RXM-RTCM, MON-COMMS, NAV-SIG | Same |
 
-The profile enables MSM4 outputs for four constellations while disabling
-Galileo and BeiDou tracking. Expect observations only for tracked signals.
+Expect MSM4 observations for tracked constellations.
 Message 4072.0 supplies the moving reference position each epoch. The
 [ZED-F9P integration manual](https://content.u-blox.com/sites/default/files/ZED-F9P_IntegrationManual_UBX-18010802.pdf)
 describes the moving-base protocol and communication port IDs.
@@ -253,25 +263,25 @@ measurement. The launch does not yet feed GPS yaw into the EKF.
 
 ## Test moving-base output without ROS
 
-> **Warning — all four constellations at 5 Hz.** With factory signal settings
-> on Dragger’s HPG 1.51 secondary, Test C produced **0 of 300 expected
-> RTCM 4072.0 frames** despite receiving all 1,500 expected MSM4 and 1230
-> frames. At 1 Hz, Tests A and B each delivered 60/60 with and without
-> radio corrections. Start at 1 Hz and check 4072.0 before relying on heading.
-> An earlier 5 Hz ROS capture also lacked 4072.0 with Galileo and BeiDou
-> disabled. The cause is still open.
+> **Use `--no-nmea` at 5 Hz.** With factory NMEA output enabled and
+> radio input disabled, Test C delivered 0/300 reference messages despite
+> all 1,500 expected MSM4 and 1230 frames. With all constellations,
+> `--radio` and `--no-nmea`, we captured **899/900 RTCM 4072.0 frames**.
+> These runs differed in radio input too. They do not isolate a single
+> port or prove why the receiver skipped messages.
 
 The [moving-base test](https://github.com/slgrobotics/articubot_one/blob/lyrical/scripts/u-blox/dragger_moving_base.py)
 configures only the secondary F9P in RAM. Stop ROS and free both
 `/dev/ttyGPS_SEC` and `/dev/ttyAMA0`. With power off, tap secondary TX2
 at Pi GPIO15 (physical pin 10, 3.3 V, common ground). Leave the main RX2
 connected. Disconnect any previous radio tap from GPIO15 and leave Pi TX
-unconnected. The radio can stay connected to secondary RX2. Allow the
-secondary to acquire a 3D fix outdoors.
+unconnected. The radio can stay connected to secondary RX2. Give the
+secondary antenna a clear view of the sky.
 
 | `--gnss` | Signal selection |
 | --- | --- |
 | `default` | Keep current signal settings. After reset these include GPS, GLONASS, Galileo and BeiDou. |
+| `gps-only` | GPS with SBAS and QZSS. Disable GLONASS, Galileo and BeiDou. |
 | `gps-glo` | GPS and GLONASS only. Disable Galileo, BeiDou, SBAS and QZSS. |
 | `px4` | Reproduce the lawnmower’s GNSS mask 19 with GPS, GLONASS, SBAS and QZSS. Other PX4 settings are outside this test. |
 
@@ -302,7 +312,8 @@ python3 -u "$MB" --run --gnss gps-glo --hz 5 --radio  # F
 python3 -u "$MB" --run --gnss px4 --hz 5 --radio      # G
 ```
 
-With the PX4 signal profile and radio input enabled, Dragger delivered 60/60
+With the PX4 signal profile, radio input and factory NMEA output enabled,
+Dragger delivered 60/60
 reference messages at 1 Hz but 0/300 at 5 Hz. The 1 Hz run had only 49 GPS
 and 49 GLONASS observation messages. Check both MSM4 counts as well as
 4072.0 before judging the stream usable for heading.
@@ -315,6 +326,75 @@ python3 -u "$MB" --run --gnss px4 --hz 2 --radio    # 500 ms, expect 120 per min
 python3 -u "$MB" --run --gnss px4 --hz 2.5 --radio  # 400 ms, expect 150 per minute
 python3 -u "$MB" --run --gnss px4 --hz 4 --radio    # 250 ms, expect 240 per minute
 ```
+
+To isolate GLONASS tracking, repeat the PX4 tests with only the GLONASS
+group disabled. GPS, SBAS and QZSS stay enabled. Keep the radio connected
+and check that the script prints `GNSS gps-only: GPS, SBAS, QZSS`.
+
+```bash
+python3 -u "$MB" --run --gnss gps-only --hz 4 --radio
+python3 -u "$MB" --run --gnss gps-only --hz 5 --radio
+```
+
+For 60 seconds, look for 240 GPS 1074 and 240 reference 4072.0 frames at
+4 Hz, then 300 of each at 5 Hz. The profile keeps the same output requests
+as `px4`. Exclude GLONASS 1084 and 1230 from the success criteria.
+
+**Wait for a valid 3D fix.** After applying and verifying the test settings,
+the script polls NAV-PVT over USB. It waits for a new GPS time of week
+(`iTOW`) with `fix_type=3` and `fix_ok=true`. This avoids starting with a
+cached fix from the previous signal profile. RTK float or fixed is optional.
+The acquisition wait is separate from the capture duration.
+
+For example, allow up to three minutes to acquire a fix, then record a
+full minute at 5 Hz.
+
+```bash
+python3 -u "$MB" --run --gnss gps-only --hz 5 --radio --no-nmea --fix-timeout 180 --seconds 60
+```
+
+The default `--fix-timeout` is 120 seconds. If it expires, the script skips
+capture, attempts to restore RAM and exits with code 2. Check `summary.json`
+for `fix_wait_seconds`, the last available `last_wait_pvt`, `capture_complete`
+and `restored`. A timeout creates no `57600.bin`. The start check does not
+guarantee that the fix lasts throughout the capture.
+
+**Test the effect of NMEA output.** By default, the test leaves NMEA
+output on UART1, USB and I2C unchanged. Add `--no-nmea` to disable it
+on all three ports in secondary RAM during the test. USB stays available
+for UBX commands. UART2 still carries RTCM output only. The option leaves
+input protocols unchanged relative to the same test without the flag.
+
+Run this pair at 4 Hz, then repeat both commands at 5 Hz. Wait for verified
+restoration between runs. Keep the same GNSS profile and radio input so
+the only variable in each pair is NMEA output.
+
+```bash
+python3 -u "$MB" --run --gnss gps-only --hz 4 --radio
+python3 -u "$MB" --run --gnss gps-only --hz 4 --radio --no-nmea
+```
+
+Both JSON files record `no_nmea`. With the option enabled, `settings.json`
+also records the original and test values for UART1 (`0x10740002`), USB
+(`0x10780002`) and I2C (`0x10720002`). The script restores each port to its
+own previous value, including outputs that were already disabled.
+
+**Reproduce the 5 Hz moving-base test.** Start with factory signal
+settings. The `default` profile preserves the current selection.
+
+```bash
+python3 -u "$MB" --run --hz 5 --gnss default --radio --no-nmea --seconds 180
+```
+
+On the secondary F9P (HPG 1.51), GPIO15 captured 5,399 CRC-valid frames
+at 57600 baud. Messages 1074, 1084, 1094, 1124 and 1230 each appeared
+900 times. Message 4072.0 appeared 899 times (99.89%, 4.994 Hz).
+The capture left 187 bytes unparsed. We cannot tell from the totals
+whether the missing frame fell at a capture boundary. The secondary
+started with 31 satellites and no carrier solution and ended RTK fixed
+with 32 satellites. RAM restoration passed. This measures secondary TX2.
+[Check the main receiver](#check-the-two-correction-links) for a valid
+fixed heading under ROS.
 
 Compare `received_4072_0` with `expected_4072_0` (60 at 1 Hz or 300 at
 5 Hz for the default duration). Check the start and end fixes. A single
