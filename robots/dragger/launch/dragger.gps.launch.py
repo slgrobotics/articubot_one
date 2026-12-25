@@ -15,6 +15,9 @@ Enable exactly one gps_nodes assignment near the end of this file and rebuild
 articubot_one after switching modes. Both modes publish NavSatFix on /gps/fix
 under the optional robot namespace.
 
+Run dragger_f9p_prepare.py --apply once during setup and after factory resets
+to disable I2C NMEA output. See scripts/u-blox/README.md for verification.
+
 UBX (default) selects two ZED-F9Ps by USB serial and requests 5 Hz updates.
 The rear moving base receives radio corrections and sends its own RTCM stream
 to the main rover over UART2 at 57600 baud. Check rel_pos_heading_valid on
@@ -26,10 +29,9 @@ See scripts/u-blox/README.md for USB serial setup and RTK diagnostics.
 
 
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, ExecuteProcess, LogError
+from launch.actions import DeclareLaunchArgument
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
 from launch_ros.actions import Node
-from launch_ros.substitutions import FindPackageShare
 
 
 def generate_launch_description():
@@ -180,25 +182,8 @@ def generate_launch_description():
         remappings=[('fix', PathJoinSubstitution([gps_namespace, 'fix']))],
     )
 
-    # The installed driver lacks CFG_I2COUTPROT_NMEA. Finish the RAM-only
-    # USB serial operation before either libusb node detaches cdc_acm.
-    def start_ubx(event, context):
-        if context.is_shutdown:
-            return []
-        if event.returncode != 0:
-            return [LogError(msg='F9P preparation failed. GPS nodes were not started.')]
-        return [moving_base, rover, gps_fix]
-
-    prepare_ubx = ExecuteProcess(
-        cmd=['python3', PathJoinSubstitution([
-            FindPackageShare('articubot_one'), 'scripts', 'u-blox', 'dragger_f9p_prepare.py'
-        ])],
-        output='screen',
-        on_exit=start_ubx,
-    )
-
     # Enable exactly one line. Both configurations publish gps/fix.
-    gps_nodes = [prepare_ubx]  # Dual F9P RTK (UBX)
+    gps_nodes = [moving_base, rover, gps_fix]  # Dual F9P RTK (UBX)
     # gps_nodes = [nmea_gps_node]              # Serial NMEA
 
     return LaunchDescription([

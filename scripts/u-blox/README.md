@@ -10,6 +10,7 @@ Back to [Main Project Home](https://github.com/slgrobotics/articubot_one/wiki)
 - [Hardware and wiring](#hardware-and-wiring)
 - [Identify both receivers](#identify-both-receivers)
 - [Program USB serials once](#program-usb-serials-once)
+- [Save the I2C NMEA setting](#save-the-i2c-nmea-setting)
 - [Launch the dual receivers](#launch-the-dual-receivers)
 - [Check the two correction links](#check-the-two-correction-links)
 - [Monitor RTK and heading at 5 Hz](#monitor-rtk-and-heading-at-5-hz)
@@ -156,11 +157,55 @@ python3 "$SCRIPT" verify --port /dev/ttyGPS_SEC --serial moving_base
 after a power cycle. A conflicting BBR value fails verification.
 
 **Before changing Dragger’s serials**, account for the launch file’s
-`DEVICE_SERIAL_STRING` values and the USB rebind, reset, moving-base and
+`DEVICE_SERIAL_STRING` values and the USB rebind, reset, preparation, moving-base and
 radio baud tools. These still expect the chip IDs in the hardware table.
 Custom names require updating those checks separately. To restore a board’s
 chip ID, repeat `program` without `--serial`, power-cycle and verify without
 `--serial`.
+
+## Save the I2C NMEA setting
+
+Run this once on Dragger after programming the USB serials. The ROS driver
+`ublox_dgnss` 0.7.5 cannot configure I2C NMEA output. The standalone
+[preparation tool](https://github.com/slgrobotics/articubot_one/blob/lyrical/scripts/u-blox/dragger_f9p_prepare.py)
+sets only `CFG_I2COUTPROT_NMEA` (`0x10720002`) to zero on both F9Ps.
+USB serial strings and other receiver settings stay unchanged.
+
+Stop all GPS launches and other serial clients. The tool needs `fuser`
+(from `psmisc`) and both `/dev/ttyGPS_MAIN` and `/dev/ttyGPS_SEC`.
+If either is missing, [recover the serial ports](#recover-a-missing-serial-port).
+
+```bash
+cd ~/robot_ws
+PREP=src/articubot_one/scripts/u-blox/dragger_f9p_prepare.py
+python3 "$PREP" --preview
+python3 "$PREP" --apply
+```
+
+Preview is also the default without arguments. Check both receivers before
+applying. A value of 1 enables output, 0 disables it, and `NAK` means the
+receiver returned no saved value. For a temporary test, use `--ram` instead
+of `--apply` to leave saved settings alone.
+
+`--apply` checks both models, chip IDs and USB serials before writing.
+It skips layers already set to zero and checks RAM, battery-backed RAM
+(BBR) and FLASH. The two writes are independent. If interrupted, preview
+both boards and rerun `--apply`.
+
+**Power-cycle both receivers**, then verify before starting ROS.
+
+```bash
+cd ~/robot_ws
+python3 src/articubot_one/scripts/u-blox/dragger_f9p_prepare.py --verify
+```
+
+Expect `PASS` with RAM and FLASH both zero on each board. BBR may be zero
+or return `NAK` after power loss. Verification is read-only.
+
+**After a factory reset**, repeat `--apply`, power-cycle and run `--verify`.
+Dragger’s `dragger_f9p_reset.py` preserves USB serials but deletes this
+override. Complete any factory-default checks before reapplying it.
+Ordinary restarts require no preparation.
 
 ## Launch the dual receivers
 
@@ -186,14 +231,11 @@ the UBX `gps_nodes` line near the end of `dragger.gps.launch.py`, uncomment
 the NMEA line and rebuild. NMEA uses `/dev/ttyUSBGPS` at 115200 baud.
 Both choices publish `/gps/fix`. The checks below assume dual UBX.
 
-UBX startup requires both free serial ports, `/dev/ttyGPS_MAIN` and
-`/dev/ttyGPS_SEC`, and the `fuser` command from `psmisc`. The installed
-`ublox_dgnss` 0.7.5 driver lacks `CFG_I2COUTPROT_NMEA`. Before either
-driver claims USB, `dragger_f9p_prepare.py` checks both USB serials and
-chip IDs, disables I2C NMEA in RAM and verifies the setting. If this fails,
-the GPS nodes stay stopped. If needed, [recover the serial ports](#recover-a-missing-serial-port)
-and relaunch. Repeat the launch after receiver power loss. Serial NMEA
-mode skips this step.
+The UBX launch selects both receivers directly by USB serial. It never
+runs the preparation tool or checks the saved I2C setting. The serial
+aliases may disappear while the drivers claim USB. They are unnecessary
+for ROS startup. ROS disables NMEA on UART1, UART2 and USB in RAM.
+I2C uses the [saved setting](#save-the-i2c-nmea-setting).
 
 We adapted the PX4 lawnmower profile `50005_lawnMower1_config` to use all
 four major constellations and suppress NMEA output on both receivers.
@@ -350,8 +392,10 @@ secondary antenna a clear view of the sky.
 | `px4` | Reproduce the lawnmower’s GNSS mask 19 with GPS, GLONASS, SBAS and QZSS. Other PX4 settings are outside this test. |
 
 From Dragger’s workspace, preview the changes and run a 60-second baseline.
-After a previous restoration error, verify the reset baseline first. If
-verification fails, inspect the differences before continuing.
+Use the reset verification below only when testing from factory defaults.
+It will flag the saved I2C override as a difference. For a prepared receiver,
+use `dragger_f9p_prepare.py --verify` instead. After factory-default tests,
+[reapply the I2C setting](#save-the-i2c-nmea-setting) before ROS bringup.
 
 ```bash
 cd ~/robot_ws
