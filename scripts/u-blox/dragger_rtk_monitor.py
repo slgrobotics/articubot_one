@@ -7,7 +7,11 @@ Passively monitor Dragger's dual F9P ROS 2 topics at 5 Hz.
 
 Source the workspace and start dragger.gps.launch.py separately. Run
 python3 dragger_rtk_monitor.py for 30 minutes with five-minute reports,
-or use --seconds 60 --interval 15 for a short test. No USB access needed
+or use --seconds 60 --interval 15 for a short test. No USB access needed.
+Fixed headings include horizontal separation and signed height in meters,
+plus receiver estimates of relative position and baseline accuracy in mm.
+
+Earlier field example (before adding component statistics):
 
 python3 src/articubot_one/scripts/u-blox/dragger_rtk_monitor.py --seconds 60 --interval 15
     Monitoring /gps for 60s, reporting every 15s at 5 Hz
@@ -29,6 +33,7 @@ import argparse
 from collections import Counter, defaultdict
 from datetime import datetime
 from functools import partial
+from math import hypot
 from statistics import median
 import time
 
@@ -82,7 +87,17 @@ class Report:
             c['fixed'] += 1
             self.samples['bearing'].append(msg.rel_pos_heading * 1e-5)
             self.samples['accuracy'].append(msg.acc_heading * 1e-5)
+            # RELPOSNED gives centimeters plus signed tenths of a millimeter.
+            north = msg.rel_pos_n * .01 + msg.rel_pos_hp_n * .0001
+            east = msg.rel_pos_e * .01 + msg.rel_pos_hp_e * .0001
+            down = msg.rel_pos_d * .01 + msg.rel_pos_hp_d * .0001
+            self.samples['horizontal_m'].append(hypot(north, east))
+            self.samples['vertical_m'].append(-down)  # Main above secondary is positive.
             self.samples['baseline'].append(msg.rel_pos_length * .01 + msg.rel_pos_hp_length * .0001)
+            self.samples['acc_n_mm'].append(msg.acc_n * .1)
+            self.samples['acc_e_mm'].append(msg.acc_e * .1)
+            self.samples['acc_d_mm'].append(msg.acc_d * .1)
+            self.samples['acc_length_mm'].append(msg.acc_length * .1)
 
     def rtcm(self, role, msg):
         c = self.counts[role]
@@ -119,6 +134,10 @@ class Report:
                     print(f"  min/median/max heading_deg={spread(bearings)} "
                           f"accuracy_deg={spread(self.samples['accuracy'])} "
                           f"baseline_m={spread(self.samples['baseline'])}")
+                    for fields in (('horizontal_m', 'vertical_m'),
+                                   ('acc_n_mm', 'acc_e_mm', 'acc_d_mm', 'acc_length_mm')):
+                        print('  min/median/max', *(f'{key}={spread(self.samples[key])}'
+                                                   for key in fields))
         for role in ROLES:
             c = self.counts[role]
             print(f"RTCM {role}: notifications={c['rtcm']} crc_failed={c['crc']} "

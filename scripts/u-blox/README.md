@@ -335,7 +335,7 @@ python3 -u "$MON" --gps-ns /dragger/gps --seconds 600 --interval 60
 - **Heading.** Compare the rover's raw `heading_valid` count with `fixed`.
   Fixed heading also requires a valid GNSS fix, moving-base mode, valid
   relative position, fixed ambiguities and neither reference missing flag.
-  The angle, reported accuracy and 3D baseline summaries use only these
+  All heading, geometry and relative accuracy summaries use only these
   samples. For stationary tests near north, angles wrap around the first
   fixed heading so that 359° and 1° stay close together.
 - **Timing.** A gap is a GPS time step over 300 ms between received epochs.
@@ -347,6 +347,26 @@ python3 -u "$MON" --gps-ns /dragger/gps --seconds 600 --interval 60
   observations alone cannot locate a loss on the receiver, USB or network.
   Exit code 1 means at least one NAV-PVT stream or the rover's RELPOSNED
   stream was absent for the entire run. Exit code 0 does not certify RTK.
+
+**Reading the baseline statistics.** Each interval and the final summary
+show minimum, median and maximum for each field when fixed headings exist.
+The monitor uses the high-precision parts of NAV-RELPOSNED for distances.
+
+| Field | Meaning |
+|---|---|
+| `heading_deg`, `accuracy_deg` | Heading clockwise from true north and estimated heading accuracy, in degrees |
+| `horizontal_m` | Horizontal distance between antennas, computed from North and East for each epoch |
+| `vertical_m` | Main antenna height relative to the secondary, in meters. Positive means the main is higher (negative Down). |
+| `baseline_m` | Receiver-reported 3D distance between antenna phase centers, in meters |
+| `acc_n_mm`, `acc_e_mm`, `acc_d_mm` | Estimated relative position accuracy along North, East and Down, in millimeters |
+| `acc_length_mm` | Estimated 3D baseline length accuracy, in millimeters |
+
+For a stationary test, compare the spread of `vertical_m` with that of
+`horizontal_m`. The accuracy fields are receiver estimates, not measured
+errors. During a drive, pitch and roll can change both components while
+the 3D length of a rigid baseline stays constant. The extrema for different
+fields can occur at different times. Use shorter intervals to narrow down
+when a large excursion happened.
 
 **Outdoor test on December 25, 2026.** With all constellations enabled,
 NMEA output disabled and a temporary baseline of about 1.82 m, the
