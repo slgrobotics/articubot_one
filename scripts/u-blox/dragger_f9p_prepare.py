@@ -7,6 +7,44 @@ Disable I2C NMEA output on both Dragger F9Ps. Default to read-only preview.
 
 Stop GPS drivers before use. After --apply, power-cycle both receivers
 and run --verify before starting ROS. Repeat after a factory reset.
+
+sudo src/articubot_one/scripts/u-blox/dragger_usb_rebind.sh
+    Checking 1546:01a9 receivers for cdc_acm recovery
+    /dev/ttyGPS_MAIN expected serial d84cb288de
+    /dev/ttyGPS_SEC expected serial bc405281dc
+    d84cb288de on 1-1.1:1.0 (/dev/bus/usb/001/010)
+    bc405281dc on 1-1.2:1.0 (/dev/bus/usb/001/011)
+    Binding 1-1.1:1.0 to cdc_acm
+    Binding 1-1.2:1.0 to cdc_acm
+    OK /dev/ttyGPS_MAIN -> /dev/ttyACM1 (d84cb288de)
+    OK /dev/ttyGPS_SEC -> /dev/ttyACM2 (bc405281dc)
+
+python3 src/articubot_one/scripts/u-blox/dragger_f9p_prepare.py --preview
+    /dev/ttyGPS_MAIN CFG_I2COUTPROT_NMEA RAM=0 BBR=NAK FLASH=NAK
+    /dev/ttyGPS_SEC CFG_I2COUTPROT_NMEA RAM=0 BBR=NAK FLASH=NAK
+    Preview only. No changes made.
+
+python3 src/articubot_one/scripts/u-blox/dragger_f9p_prepare.py --ram
+    /dev/ttyGPS_MAIN CFG_I2COUTPROT_NMEA RAM=0 BBR=NAK FLASH=NAK
+    /dev/ttyGPS_SEC CFG_I2COUTPROT_NMEA RAM=0 BBR=NAK FLASH=NAK
+    /dev/ttyGPS_MAIN already configured, no write needed
+    /dev/ttyGPS_SEC already configured, no write needed
+    PASS: RAM only. Saved settings unchanged.
+
+python3 src/articubot_one/scripts/u-blox/dragger_f9p_prepare.py --apply
+    /dev/ttyGPS_MAIN CFG_I2COUTPROT_NMEA RAM=0 BBR=NAK FLASH=NAK
+    /dev/ttyGPS_SEC CFG_I2COUTPROT_NMEA RAM=0 BBR=NAK FLASH=NAK
+    /dev/ttyGPS_MAIN writing zero to BBR FLASH
+    /dev/ttyGPS_MAIN CFG_I2COUTPROT_NMEA RAM=0 BBR=0 FLASH=0
+    /dev/ttyGPS_SEC writing zero to BBR FLASH
+    /dev/ttyGPS_SEC CFG_I2COUTPROT_NMEA RAM=0 BBR=0 FLASH=0
+    PASS: RAM, BBR and FLASH. Power-cycle both receivers and run --verify.
+
+python3 src/articubot_one/scripts/u-blox/dragger_f9p_prepare.py --verify
+    /dev/ttyGPS_MAIN CFG_I2COUTPROT_NMEA RAM=0 BBR=NAK FLASH=0
+    /dev/ttyGPS_SEC CFG_I2COUTPROT_NMEA RAM=0 BBR=NAK FLASH=0
+    PASS: RAM and FLASH disabled, no conflicting BBR value.
+
 """
 import argparse
 from contextlib import ExitStack
