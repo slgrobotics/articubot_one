@@ -10,6 +10,7 @@ Keep dragger_usb_serial.py and telemetry_radio_capture.py beside this file.
     python3 src/articubot_one/scripts/u-blox/dragger_moving_base.py --run
     python3 src/articubot_one/scripts/u-blox/dragger_moving_base.py --run --hz 5 --gnss gps-glo
     python3 src/articubot_one/scripts/u-blox/dragger_moving_base.py --run --hz 5 --gnss px4 --radio
+    python3 src/articubot_one/scripts/u-blox/dragger_moving_base.py --run --hz 4 --gnss gps-only --radio
 
 Preview only polls USB. --run temporarily sets secondary RAM, captures TX2
 for 60 seconds and restores RAM. Default is 1 Hz without radio corrections.
@@ -66,10 +67,12 @@ def profile(hz, radio, gnss="default"):
     }
     if gnss != "default":
         # PX4 lawnmower mask 19: GPS (also QZSS), SBAS and GLONASS.
-        extra = int(gnss == "px4")
+        extra = int(gnss in ("px4", "gps-only"))
         target.update({
             0x1031001F: 1, 0x10310001: 1, 0x10310003: 1,  # GPS L1/L2
-            0x10310025: 1, 0x10310018: 1, 0x1031001A: 1,  # GLONASS L1/L2
+            # Change only the GLONASS group switch relative to px4.
+            0x10310025: int(gnss != "gps-only"),
+            0x10310018: 1, 0x1031001A: 1,  # L1/L2 inactive when group is off
             0x10310021: 0, 0x1031000A: 0,  # Galileo, E5b
             0x10310022: 0, 0x1031000E: 0,  # BeiDou, B2I
             0x10310020: extra, 0x10310024: extra,  # SBAS, QZSS
@@ -257,8 +260,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--run", action="store_true", help="configure RAM and capture (default preview)")
     parser.add_argument("--radio", action="store_true", help="enable external RTCM input on RX2")
-    parser.add_argument("--gnss", choices=("default", "gps-glo", "px4"), default="default",
-                        help="keep current signals, GPS + GLONASS only, or PX4 mask 19")
+    parser.add_argument("--gnss", choices=("default", "gps-glo", "px4", "gps-only"), default="default",
+                        help="default keeps current signals. gps-only keeps GPS, SBAS and QZSS")
     parser.add_argument("--hz", type=float, choices=PERIOD_MS, default=1)
     parser.add_argument("--seconds", type=int, default=60)
     parser.add_argument("--output", type=Path, default=Path.home() / "moving-base-captures")
