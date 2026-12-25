@@ -7,7 +7,22 @@ Passively monitor Dragger's dual F9P ROS 2 topics at 5 Hz.
 
 Source the workspace and start dragger.gps.launch.py separately. Run
 python3 dragger_rtk_monitor.py for 30 minutes with five-minute reports,
-or use --seconds 60 --interval 15 for a short test. No USB access needed.
+or use --seconds 60 --interval 15 for a short test. No USB access needed
+
+python3 src/articubot_one/scripts/u-blox/dragger_rtk_monitor.py --seconds 60 --interval 15
+    Monitoring /gps for 60s, reporting every 15s at 5 Hz
+
+    2026-12-25 12:43:50  interval 0-15  15s  expected=75
+    main: received=75 (5.000 Hz) fixed=75/75 (100.00%) gaps=0 longest_step_ms=200
+    float=0 satellites=32..32 hAcc_mm(median/max)=14/14
+    secondary: received=75 (5.000 Hz) fixed=75/75 (100.00%) gaps=0 longest_step_ms=200
+    float=0 satellites=32..32 hAcc_mm(median/max)=14/14
+    heading: received=75 (5.000 Hz) fixed=75/75 (100.00%) gaps=0 longest_step_ms=200
+    heading_valid=75 missing_ref_pos=0 missing_ref_obs=0 fixed_rate=5.000 Hz
+    min/median/max heading_deg=2.253/2.330/2.463 accuracy_deg=0.317/0.318/0.318 baseline_m=1.816/1.818/1.822
+    RTCM main: notifications=451 crc_failed=0 used={'1074': 75, '1084': 75, '1094': 75, '1124': 75, '1230': 75, '4072.0': 76}
+    RTCM secondary: notifications=74 crc_failed=0 used={'1005': 1, '1077': 15, '1087': 14, '1097': 14, '1127': 14, '1230': 1}
+
 """
 
 import argparse
