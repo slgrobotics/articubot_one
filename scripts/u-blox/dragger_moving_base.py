@@ -8,10 +8,13 @@ Keep dragger_usb_serial.py and telemetry_radio_capture.py beside this file.
 
     python3 src/articubot_one/scripts/u-blox/dragger_moving_base.py
     python3 src/articubot_one/scripts/u-blox/dragger_moving_base.py --run
-    python3 src/articubot_one/scripts/u-blox/dragger_moving_base.py --run --hz 5 --radio
+    python3 src/articubot_one/scripts/u-blox/dragger_moving_base.py --run --hz 5 --gnss gps-glo
+    python3 src/articubot_one/scripts/u-blox/dragger_moving_base.py --run --hz 5 --gnss px4 --radio
 
 Preview only polls USB. --run temporarily sets secondary RAM, captures TX2
 for 60 seconds and restores RAM. Default is 1 Hz without radio corrections.
+The default profile retains current signals. After reset, all four major
+constellations at 5 Hz yielded no 4072.0 frames on Dragger.
 Exit 0 means preview or 4072.0 detected, 1 means absent, 2 means an error.
 Detection alone does not establish heading or continuous delivery. Each run
 saves 57600.bin, settings.json and summary.json under ~/moving-base-captures.
@@ -39,9 +42,17 @@ PVT = b"\x01\x07"
 KEY4072 = 0x20910300
 
 
-def profile(hz, radio):
-    # Keep the reset constellation and navigation model settings unchanged.
-    return {
+# CFG-SIGNAL group enable flags, also read for the unchanged profile.
+SYSTEMS = {
+    0x1031001F: "GPS", 0x10310020: "SBAS", 0x10310021: "Galileo",
+    0x10310022: "BeiDou", 0x10310024: "QZSS", 0x10310025: "GLONASS",
+}
+
+
+def profile(hz, radio, gnss="default"):
+    # Hold the MSM requests constant. PX4 also requests 1094 and 1124
+    # with Galileo and BeiDou tracking disabled.
+    target = {
         0x20030001: 0,  # TMODE disabled (no survey-in or fixed position)
         0x30210001: 1000 // hz, 0x30210002: 1,
         0x10530005: 1, 0x40530001: BAUD,  # UART2 enabled
@@ -52,6 +63,22 @@ def profile(hz, radio):
         0x2091036A: 1, 0x2091036F: 1,  # Galileo and BeiDou MSM4
         0x20910305: 1, KEY4072: 1,  # 1230 and 4072.0
     }
+    if gnss != "default":
+        # PX4 lawnmower mask 19: GPS (also QZSS), SBAS and GLONASS.
+        extra = int(gnss == "px4")
+        target.update({
+            0x1031001F: 1, 0x10310001: 1, 0x10310003: 1,  # GPS L1/L2
+            0x10310025: 1, 0x10310018: 1, 0x1031001A: 1,  # GLONASS L1/L2
+            0x10310021: 0, 0x1031000A: 0,  # Galileo, E5b
+            0x10310022: 0, 0x1031000E: 0,  # BeiDou, B2I
+            0x10310020: extra, 0x10310024: extra,  # SBAS, QZSS
+        })
+        if extra:
+            target.update({
+                0x10310005: 1,  # SBAS L1
+                0x10310012: 1, 0x10310014: 1, 0x10310015: 1,  # QZSS L1CA/L1S/L2C
+            })
+    return target
 
 
 def width(key):
@@ -91,8 +118,25 @@ def configure(fd, values):
     for key, value in values.items():
         payload.extend(struct.pack("<I", key))
         payload.extend(value.to_bytes(width(key), "little"))
-    exchange(fd, SET, bytes(payload))
+    try:
+        exchange(fd, SET, bytes(payload))
+    except TimeoutError:
+        # A lost ACK does not tell us whether the write was applied.
+        print("VALSET ACK timed out. Checking actual RAM values.", file=sys.stderr)
     verify(fd, values)
+
+
+def restore(fd, initial):
+    for attempt in range(1, 4):
+        try:
+            configure(fd, initial)
+            print("Original RAM settings restored and verified.")
+            return
+        except (TimeoutError, RuntimeError) as error:
+            if attempt == 3:
+                raise
+            print(f"Restore attempt {attempt}: {error}. Retrying in 1 s.", file=sys.stderr)
+            time.sleep(1)
 
 
 def position(fd):
@@ -125,7 +169,7 @@ def save(path, data):
 
 
 def run(args):
-    target = profile(args.hz, args.radio)
+    target = profile(args.hz, args.radio, args.gnss)
     with port(USB) as fd:
         uid = exchange(fd, b"\x27\x03")[4:].hex()
         if uid != DEVICES[USB] or descriptor(fd) != uid:
@@ -133,7 +177,13 @@ def run(args):
         if b"MOD=ZED-F9P" not in exchange(fd, b"\x0a\x04"):
             raise RuntimeError("Expected a ZED-F9P")
         initial = read_ram(fd, target)
+        signals = read_ram(fd, SYSTEMS)
+        enabled = [name for k, name in SYSTEMS.items() if target.get(k, signals[k])]
         print(f"Secondary {uid}, TX2 {BAUD} 8N1, {args.hz} Hz, RTCM input={args.radio}")
+        print(f"GNSS {args.gnss}: {', '.join(enabled)}")
+        if args.hz == 5 and {"GPS", "GLONASS", "Galileo", "BeiDou"} <= set(enabled):
+            print("WARNING: Dragger produced no 4072.0 at 5 Hz with all four "
+                  "constellations in Test C.", file=sys.stderr)
         for key, value in target.items():
             print(f"{key:#010x}  {initial[key]} -> {value}")
         print("Current NAV-PVT:", position(fd))
@@ -146,36 +196,48 @@ def run(args):
         folder = Path(tempfile.mkdtemp(prefix="moving-base-", dir=args.output))
         print("Capture directory:", folder, flush=True)
         save(folder/"settings.json", {"chip": uid, "seconds": args.seconds,
+             "gnss": args.gnss, "systems": enabled, "hz": args.hz, "radio": args.radio,
              "before": {hex(k): v for k, v in initial.items()},
              "test": {hex(k): v for k, v in target.items()}})
         raw = folder/"57600.bin"
+        result = dict(gnss=args.gnss, systems=enabled, seconds=args.seconds,
+                      hz=args.hz, radio=args.radio, restored=False)
         with receiver(RX) as uart:
             try:
                 configure(fd, target)
-                print("RAM verified, including 0x20910300=1. Settling for 5 seconds.", flush=True)
-                time.sleep(5)
+                settle = 5 if args.gnss == "default" else 15
+                print(f"RAM verified, including 0x20910300=1. Settling for {settle} seconds.", flush=True)
+                time.sleep(settle)
                 before = position(fd)
+                result["start_pvt"] = before
                 print("Start NAV-PVT:", before)
                 print(f"Capturing GPIO15 for {args.seconds} seconds...", flush=True)
                 capture(uart, BAUD, args.seconds, raw)
+                result["capture_complete"] = True
                 after = position(fd)
+                result["end_pvt"] = after
                 verify(fd, target)
                 print("End NAV-PVT:", after)
             finally:
-                for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
-                    signal.signal(sig, signal.SIG_IGN)
+                handlers = {sig: signal.signal(sig, signal.SIG_IGN)
+                            for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)}
                 try:
-                    configure(fd, initial)
-                except Exception:
-                    print("RAM restoration unverified. See settings.json. Restart the "
-                          "receiver to reload saved settings.", file=sys.stderr)
+                    restore(fd, initial)
+                    result["restored"] = True
+                except Exception as error:
+                    result["restore_error"] = f"{type(error).__name__}: {error}"
+                    print("RAM restoration unverified. Check settings.json and run "
+                          "dragger_f9p_reset.py secondary --verify before another test.",
+                          file=sys.stderr)
                     raise
-                print("Original RAM settings restored and verified.")
-    result = analyze(raw.read_bytes(), args.seconds, args.hz)
-    result.update(start_pvt=before, end_pvt=after, seconds=args.seconds,
-                  hz=args.hz, radio=args.radio)
-    save(folder/"summary.json", result)
-    print(json.dumps(result, indent=2))
+                finally:
+                    for sig, handler in handlers.items():
+                        signal.signal(sig, handler)
+                    # Preserve completed TX2 measurements even if USB stopped responding.
+                    if result.get("capture_complete"):
+                        result.update(analyze(raw.read_bytes(), args.seconds, args.hz))
+                        print(json.dumps(result, indent=2))
+                    save(folder/"summary.json", result)
     if not result["valid_frames"]:
         raise RuntimeError("No valid RTCM frames. Check GPIO15, TX2, common ground and UART setup.")
     if not result["received_4072_0"]:
@@ -194,6 +256,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--run", action="store_true", help="configure RAM and capture (default preview)")
     parser.add_argument("--radio", action="store_true", help="enable external RTCM input on RX2")
+    parser.add_argument("--gnss", choices=("default", "gps-glo", "px4"), default="default",
+                        help="keep current signals, GPS + GLONASS only, or PX4 mask 19")
     parser.add_argument("--hz", type=int, choices=(1, 5), default=1)
     parser.add_argument("--seconds", type=int, default=60)
     parser.add_argument("--output", type=Path, default=Path.home() / "moving-base-captures")

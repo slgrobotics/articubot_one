@@ -12,6 +12,7 @@ Back to [Main Project Home](https://github.com/slgrobotics/articubot_one/wiki)
 - [Program USB serials once](#program-usb-serials-once)
 - [Launch the dual receivers](#launch-the-dual-receivers)
 - [Check the two correction links](#check-the-two-correction-links)
+- [Test moving-base output without ROS](#test-moving-base-output-without-ros)
 - [What we observed on Dragger](#what-we-observed-on-dragger)
 - [Test the telemetry radio baud rate](#test-the-telemetry-radio-baud-rate)
 - [Capture raw telemetry on the Raspberry Pi](#capture-raw-telemetry-on-the-raspberry-pi)
@@ -249,6 +250,70 @@ from true north. Check it against a known direction while stationary.
 The converter combines the main receiver's high-precision position,
 covariance and fix status into `/gps/fix`. Heading remains a raw UBX
 measurement. The launch does not yet feed GPS yaw into the EKF.
+
+## Test moving-base output without ROS
+
+> **Warning — all four constellations at 5 Hz.** With factory signal settings
+> on Dragger’s HPG 1.51 secondary, Test C produced **0 of 300 expected
+> RTCM 4072.0 frames** despite receiving all 1,500 expected MSM4 and 1230
+> frames. At 1 Hz, Tests A and B each delivered 60/60 with and without
+> radio corrections. Start at 1 Hz and check 4072.0 before relying on heading.
+> An earlier 5 Hz ROS capture also lacked 4072.0 with Galileo and BeiDou
+> disabled. The cause is still open.
+
+The [moving-base test](https://github.com/slgrobotics/articubot_one/blob/lyrical/scripts/u-blox/dragger_moving_base.py)
+configures only the secondary F9P in RAM. Stop ROS and free both
+`/dev/ttyGPS_SEC` and `/dev/ttyAMA0`. With power off, tap secondary TX2
+at Pi GPIO15 (physical pin 10, 3.3 V, common ground). Leave the main RX2
+connected. Disconnect any previous radio tap from GPIO15 and leave Pi TX
+unconnected. The radio can stay connected to secondary RX2. Allow the
+secondary to acquire a 3D fix outdoors.
+
+| `--gnss` | Signal selection |
+| --- | --- |
+| `default` | Keep current signal settings. After reset these include GPS, GLONASS, Galileo and BeiDou. |
+| `gps-glo` | GPS and GLONASS only. Disable Galileo, BeiDou, SBAS and QZSS. |
+| `px4` | Reproduce the lawnmower’s GNSS mask 19 with GPS, GLONASS, SBAS and QZSS. Other PX4 settings are outside this test. |
+
+From Dragger’s workspace, preview the changes and run a 60-second baseline.
+After a previous restoration error, verify the reset baseline first. If
+verification fails, inspect the differences before continuing.
+
+```bash
+cd ~/robot_ws
+TOOLS=src/articubot_one/scripts/u-blox
+python3 "$TOOLS/dragger_f9p_reset.py" secondary --verify
+MB="$TOOLS/dragger_moving_base.py"
+python3 "$MB" --gnss gps-glo --hz 5
+python3 -u "$MB" --run --gnss default --hz 1
+```
+
+Run one comparison at a time. Check restoration after each run.
+Omitting `--radio` disables RTCM input on RX2 during the test.
+The script holds TX2 at 57600 baud and requests the same MSM4 messages
+for every profile. Only tracked constellations should supply observations.
+
+```bash
+python3 -u "$MB" --run --gnss default --hz 1 --radio  # B
+python3 -u "$MB" --run --gnss default --hz 5          # C
+python3 -u "$MB" --run --gnss default --hz 5 --radio  # D
+python3 -u "$MB" --run --gnss gps-glo --hz 5          # E
+python3 -u "$MB" --run --gnss gps-glo --hz 5 --radio  # F
+python3 -u "$MB" --run --gnss px4 --hz 5 --radio      # G
+```
+
+Compare `received_4072_0` with `expected_4072_0` (60 at 1 Hz or 300 at
+5 Hz for the default duration). Check the start and end fixes. A single
+valid 4072.0 proves transmission only. Confirm heading on the main receiver
+separately. Use `--seconds` to change the duration.
+
+If a write acknowledgment times out, the script checks RAM directly.
+Restoration allows three attempts if readback times out or differs.
+Each run stores `settings.json`, raw `57600.bin` and `summary.json` under
+`~/moving-base-captures/`. A completed capture is analyzed even when
+restoration fails. If `restored` is false, stop testing and check the
+secondary with the read-only verification command above. A receiver restart
+reloads saved settings and discards temporary RAM changes.
 
 ## What we observed on Dragger
 
