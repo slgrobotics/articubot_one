@@ -12,6 +12,7 @@ Back to [Main Project Home](https://github.com/slgrobotics/articubot_one/wiki)
 - [Program USB serials once](#program-usb-serials-once)
 - [Launch the dual receivers](#launch-the-dual-receivers)
 - [Check the two correction links](#check-the-two-correction-links)
+- [Monitor RTK and heading at 5 Hz](#monitor-rtk-and-heading-at-5-hz)
 - [Test moving-base output without ROS](#test-moving-base-output-without-ros)
 - [What we observed on Dragger](#what-we-observed-on-dragger)
 - [Test the telemetry radio baud rate](#test-the-telemetry-radio-baud-rate)
@@ -32,10 +33,10 @@ second receiver to improve accuracy. Dragger uses this twice. A nearby
 station helps the robot find its position on the map. The rear receiver
 helps the front receiver measure the direction between the two antennas.
 
-**Test status.** Both ROS 2 drivers ran together and reported matching GPS
-times. The dual-antenna launch configuration passed build and namespace
-checks. We still need to demonstrate a fixed baseline, stationary heading
-and absolute RTK position on Dragger.
+**Test status.** In a [30-minute outdoor test](#monitor-rtk-and-heading-at-5-hz)
+with temporarily repositioned antennas, both receivers achieved RTK fixed.
+Dragger reported valid fixed heading for 92.9% of expected updates. Repeat
+the test with the permanent antenna placement before relying on heading.
 
 ## Hardware and wiring
 
@@ -261,6 +262,69 @@ The converter combines the main receiver's high-precision position,
 covariance and fix status into `/gps/fix`. Heading remains a raw UBX
 measurement. The launch does not yet feed GPS yaw into the EKF.
 
+## Monitor RTK and heading at 5 Hz
+
+Leave the dual UBX launch running. In another terminal on Dragger or a
+workstation that can see its ROS 2 topics, run the
+[RTK monitor](https://github.com/slgrobotics/articubot_one/blob/lyrical/scripts/u-blox/dragger_rtk_monitor.py).
+It uses `rclpy` and `ublox_ubx_msgs` and only subscribes to ROS topics.
+It leaves the USB ports and receiver settings alone.
+
+```bash
+cd ~/robot_ws
+source install/setup.bash
+MON=src/articubot_one/scripts/u-blox/dragger_rtk_monitor.py
+python3 -u "$MON" | tee ~/dragger-rtk.log
+```
+
+The default run lasts 1,800 seconds with a report every 300 seconds and
+a final summary. Ctrl+C prints totals so far. For a short check or a robot
+launched under a namespace, use one of these alternatives.
+
+```bash
+python3 -u "$MON" --seconds 60 --interval 15
+python3 -u "$MON" --gps-ns /dragger/gps --seconds 600 --interval 60
+```
+
+- **Availability.** Each stream has its own count. The denominator is
+  elapsed seconds × 5, including time lost to discovery or missing data.
+  Each receiver needs a valid differential NAV-PVT fix with carrier status 2.
+  The monitor ignores duplicate and out-of-order navigation epochs.
+- **Heading.** Compare the rover's raw `heading_valid` count with `fixed`.
+  Fixed heading also requires a valid GNSS fix, moving-base mode, valid
+  relative position, fixed ambiguities and neither reference missing flag.
+  The angle, reported accuracy and 3D baseline summaries use only these
+  samples. For stationary tests near north, angles wrap around the first
+  fixed heading so that 359° and 1° stay close together.
+- **Timing.** A gap is a GPS time step over 300 ms between received epochs.
+  `longest_step_ms` includes steps across report boundaries. A silent stream
+  has no new steps, so check `received` and `NO DATA` too.
+- **Corrections.** `used` counts CRC-valid RXM-RTCM notifications marked
+  used by each receiver. Expect about 1,500 main `4072.0` notifications per
+  five minutes. Arrival timing can shift counts between intervals. ROS
+  observations alone cannot locate a loss on the receiver, USB or network.
+  Exit code 1 means at least one NAV-PVT stream or the rover's RELPOSNED
+  stream was absent for the entire run. Exit code 0 does not certify RTK.
+
+**Outdoor test on December 25, 2026.** With all constellations enabled,
+NMEA output disabled and a temporary baseline of about 1.82 m, the
+30-minute test produced the following results.
+
+| Stream | Received | Fixed out of 9,000 expected | Longest step |
+|---|---:|---:|---:|
+| Main NAV-PVT | 8,861 | 8,401 (93.3%) | 1.4 s |
+| Secondary NAV-PVT | 8,993 | 8,755 (97.3%) | 1.2 s |
+| Main RELPOSNED | 8,861 | 8,358 (92.9%) | 1.4 s |
+
+The heading flag was true 8,777 times. The stricter check yielded 4.64
+fixed headings per second. Five-minute availability ranged from 84.1%
+to 99.4%. Typical reported heading accuracy was about 0.32°.
+
+The main receiver reported using 8,995 of 9,000 expected 4072.0 messages
+(99.94%). Neither receiver reported CRC errors. Main navigation gaps
+occurred even in intervals with all 1,500 reference messages. Check
+heading quality independently of correction delivery.
+
 ## Test moving-base output without ROS
 
 > **Use `--no-nmea` at 5 Hz.** With factory NMEA output enabled and
@@ -421,8 +485,8 @@ prepared the 5 Hz launch for field testing.
 - On the secondary, signal records showed SBAS corrections. After we set
   UART2 to 57600 and enabled RTCM3 input, all 25,739 bytes received in
   30 seconds were skipped. There were no overruns or RXM-RTCM notifications.
-  The cause is unresolved. Check the radio output and reference station
-  stream before relying on absolute RTK.
+  After the base station antenna repair, the later outdoor test confirmed
+  the secondary used corrections and achieved RTK fixed at 57600 baud.
 - ROS startup readback showed 232 for the measurement interval and 0 for
   UART2 baud. A direct RAM audit found 1000 ms on both boards and 38400
   (main) and 57600 (secondary). The ROS values match the low bytes
