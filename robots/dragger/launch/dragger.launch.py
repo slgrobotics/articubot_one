@@ -108,6 +108,7 @@ def generate_launch_description():
         {
             'namespace': namespace,
             'use_sim_time': use_sim_time,
+            'use_rtk_heading': LaunchConfiguration('use_rtk_heading'),
             'imu_reports_true_north': use_sim_time,  # Gazebo IMU reports true North, real IMU - magnetic.
             'orientation_config_filepath': LaunchConfiguration('orientation_config_filepath'),
              'use_map_orientation_estimator': LaunchConfiguration('use_map_orientation_estimator'),
@@ -337,6 +338,11 @@ def generate_launch_description():
             'namespace',
             default_value='',
             description='Top-level namespace for multi-robot deployment'
+        ),
+
+        DeclareLaunchArgument(
+            'use_rtk_heading', default_value='true', choices=['true', 'false'],
+            description='Use fixed dual-F9P heading in the hardware global EKF'
         ),
 
         DeclareLaunchArgument(

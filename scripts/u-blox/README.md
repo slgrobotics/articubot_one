@@ -13,6 +13,9 @@ Back to [Main Project Home](https://github.com/slgrobotics/articubot_one/wiki)
 - [Save the I2C NMEA setting](#save-the-i2c-nmea-setting)
 - [Launch the dual receivers](#launch-the-dual-receivers)
 - [Check the two correction links](#check-the-two-correction-links)
+- [Use RTK heading in the global EKF](#use-rtk-heading-in-the-global-ekf)
+  - [Check startup and fallback](#check-startup-and-fallback)
+  - [Straight driving comparison](#straight-driving-comparison)
 - [Monitor RTK and heading at 5 Hz](#monitor-rtk-and-heading-at-5-hz)
 - [Test moving-base output without ROS](#test-moving-base-output-without-ros)
 - [What we observed on Dragger](#what-we-observed-on-dragger)
@@ -34,10 +37,11 @@ second receiver to improve accuracy. Dragger uses this twice. A nearby
 station helps the robot find its position on the map. The rear receiver
 helps the front receiver measure the direction between the two antennas.
 
-**Test status.** In a [30-minute outdoor test](#monitor-rtk-and-heading-at-5-hz)
-with temporarily repositioned antennas, both receivers achieved RTK fixed.
-Dragger reported valid fixed heading for 92.9% of expected updates. Repeat
-the test with the permanent antenna placement before relying on heading.
+**Test status.** On a [five-minute drive](#straight-driving-comparison),
+RTK heading agreed more closely with forward travel than the BNO08x
+compass in all 32 straight sections. The global filter integration passed
+an isolated ROS test with synthetic inputs. A drive with the new filter
+is still needed.
 
 ## Hardware and wiring
 
@@ -301,8 +305,101 @@ is needed. Multiply `rel_pos_heading` by 0.00001 for degrees clockwise
 from true north. Check it against a known direction while stationary.
 
 The converter combines the main receiver's high-precision position,
-covariance and fix status into `/gps/fix`. Heading remains a raw UBX
-measurement. The launch does not yet feed GPS yaw into the EKF.
+covariance and fix status into `/gps/fix`. The GPS-only launch publishes
+raw heading. The localizers launch starts the conversion for the global EKF.
+
+## Use RTK heading in the global EKF
+
+On hardware, [Dragger’s localizers](https://github.com/slgrobotics/articubot_one/blob/lyrical/robots/dragger/launch/dragger.localizers.launch.py)
+default to `use_rtk_heading:=true`. The
+[heading node](https://github.com/slgrobotics/articubot_one/blob/lyrical/articubot_one/dragger_rtk_heading.py)
+converts the rear-to-front antenna vector to a yaw-only `sensor_msgs/Imu`
+in `base_footprint`. It preserves the measurement timestamp. The antennas
+must be aligned with the robot’s forward axis. The conversion is
+`yaw = 90° - heading`, with east at zero and positive yaw counterclockwise.
+
+| Consumer | Inputs in hardware RTK mode |
+|---|---|
+| Local EKF, `/odometry/local` | Unchanged wheel and BNO08x inputs, including BNO08x yaw |
+| Global EKF, `/odometry/global` | Wheel odometry, GPS X/Y, BNO08x yaw rate and absolute yaw from `/gps/heading` |
+| `navsat_transform` | GPS fix, global odometry and `/gps/heading_aligned` for initial map alignment, with zero magnetic declination |
+
+The launch adjusts the [global EKF configuration](https://github.com/slgrobotics/articubot_one/blob/lyrical/robots/dragger/config/ekf_navsat_params.yaml)
+at runtime. It clears the yaw bit in `imu0_config` and enables `imu1`
+for yaw only. The BNO08x remains the source of IMU turn rate.
+
+The node requires a fixed differential moving-base solution, valid GNSS,
+relative position and heading, and no missing reference position or
+observations. It skips repeated epochs, non-increasing timestamps, future
+samples and messages older than `max_age_sec` (0.5 s). Reported heading
+accuracy must be positive and at most `max_accuracy_deg` (3°). Yaw variance
+is the square of the reported accuracy in radians with a standard
+deviation floor of `sigma_floor_deg` (1.5°). These are initial tuning values.
+
+### Check startup and fallback
+
+Rebuild and source the workspace as described under
+[Launch the dual receivers](#launch-the-dual-receivers). Stop any standalone
+GPS launch first. Start stationary with both antennas in clear view of the sky.
+
+```bash
+ros2 launch articubot_one dragger.launch.py use_rtk_heading:=true
+```
+
+In another sourced terminal, check the active filter and topics. Add the
+robot namespace if used.
+
+```bash
+ros2 param get /ekf_filter_node_navsat imu0_config
+ros2 param get /ekf_filter_node_navsat imu1
+ros2 topic hz /gps/heading
+# Stop the rate check with Ctrl+C before continuing.
+ros2 topic echo /gps/heading_aligned --once
+ros2 topic echo /odometry/gps --once
+ros2 topic echo /odometry/global --once
+```
+
+Expect up to 5 Hz of accepted yaw. The global EKF gets each accepted
+measurement immediately. To avoid initializing the geographic transform
+with wheel-only yaw, the node forwards heading to `navsat_transform` only
+when recent global yaw agrees within `alignment_tolerance_deg` (2°).
+Wait for GPS odometry and verify map orientation before driving.
+
+If RTK heading is unavailable at startup, GPS map alignment waits. During
+a later outage the global filter keeps predicting yaw from turn rates.
+The node never republishes an old heading or switches automatically to
+magnetic yaw. The local EKF continues independently.
+
+For the previous BNO08x setup, including single-receiver NMEA operation,
+restart with the following option. This restores the configured magnetic
+declination for hardware. Gazebo uses the simulated IMU automatically.
+
+```bash
+ros2 launch articubot_one dragger.launch.py use_rtk_heading:=false
+```
+
+### Straight driving comparison
+
+On December 25, 2026, before enabling RTK fusion, we recorded five minutes
+of GPS, IMU and wheel data. We compared 32 non-overlapping four-second
+windows (640 matched epochs, about 39.2 m). Forward speed was at least
+0.25 m/s, smoothed wheel and gyro turn rates were below 3°/s in magnitude,
+and each fitted track was at least 1 m long with at most 2.5 cm of lateral
+scatter. Only fixed headings and fixed main positions were included.
+
+Mean absolute angular differences from the direction of travel were as follows.
+
+| Course reference | RTK heading | Raw BNO08x | BNO08x with 4.18° declination correction |
+|---|---:|---:|---:|
+| Main GPS position track | 1.43° | 11.80° | 7.62° |
+| Secondary GPS position track | 1.55° | 11.74° | 7.56° |
+| Main GPS velocity vector | 1.40° | 11.95° | 7.77° |
+
+RTK heading was closer to the main position track in all 32 windows.
+The adjusted compass read clockwise of travel in all 32. A stricter
+2°/s turn limit gave similar results over 30 windows. Both GNSS course
+and heading share receiver observations, so this comparison cannot
+establish absolute heading error or validate the new EKF in motion.
 
 ## Monitor RTK and heading at 5 Hz
 

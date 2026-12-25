@@ -35,6 +35,7 @@ install(FILES
 # Install robot utilities
 install(PROGRAMS
   scripts/run_battery_state_compat.py
+  scripts/run_dragger_rtk_heading.py
   scripts/patrol_rotate_at_stop.py
   scripts/patrol_wait_at_stop.py
   scripts/patrol_say_at_stop.py
@@ -51,6 +52,7 @@ if(BUILD_TESTING)
   find_package(ament_cmake_pytest REQUIRED)
   ament_add_pytest_test(docking_launch_test test/test_docking_launch.py)
   ament_add_pytest_test(battery_state_compat_test test/test_battery_state_compat.py)
+  ament_add_pytest_test(dragger_rtk_heading_test test/test_dragger_rtk_heading.py)
   ament_add_pytest_test(map_orientation_launch_test test/test_map_orientation_launch.py)
   ament_add_pytest_test(wifi_survey_v2_launch_test test/test_wifi_survey_v2_launch.py)
 endif()

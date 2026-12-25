@@ -59,6 +59,7 @@
   <exec_depend>launch</exec_depend>
   <exec_depend>launch_ros</exec_depend>
   <exec_depend>ublox_dgnss_node</exec_depend>
+  <exec_depend>ublox_ubx_msgs</exec_depend>
   <exec_depend>ublox_nav_sat_fix_hp_node</exec_depend>
   <exec_depend>depthai_ros_driver</exec_depend>
   <exec_depend>depthai_descriptions</exec_depend>

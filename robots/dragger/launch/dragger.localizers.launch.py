@@ -6,10 +6,24 @@ Includes the generic launch/localizers.launch.py with dragger defaults.
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, LogInfo
 from launch.conditions import IfCondition
-from launch.substitutions import IfElseSubstitution, LaunchConfiguration, PathJoinSubstitution
+from launch.substitutions import (
+    AndSubstitution, IfElseSubstitution, LaunchConfiguration, NotSubstitution,
+    OrSubstitution, PathJoinSubstitution,
+)
+from launch_ros.actions import Node, SetRemap
 from launch_ros.substitutions import FindPackageShare
 from nav2_common.launch import RewrittenYaml
 from articubot_one.launch_utils.helpers import include_launch, namespace_wrap
+
+
+class RtkEkfYaml(RewrittenYaml):
+    """Change only the global yaw source. RewrittenYaml cannot edit a list element."""
+
+    def substitute_params(self, yaml, param_rewrites):
+        super().substitute_params(yaml, param_rewrites)
+        params = yaml['/**/ekf_filter_node_navsat']['ros__parameters']
+        params['imu0_config'][5] = False
+        params['imu1'] = 'gps/heading'
 
 
 def generate_launch_description():
@@ -29,9 +43,10 @@ def generate_launch_description():
         FindPackageShare(package_name), 'robots', robot_model, 'config',
         'navsat_transform.yaml'
     ])
-    # Gazebo's IMU already reports true ENU yaw, so zero the magnetic declination for Gazebo.
+    rtk = AndSubstitution(LaunchConfiguration('use_rtk_heading'), NotSubstitution(use_sim_time))
+    # RTK and Gazebo already reference true north.
     navsat_transform_params_file = IfElseSubstitution(
-        imu_reports_true_north,
+        OrSubstitution(rtk, imu_reports_true_north),
         if_value=RewrittenYaml(
             source_file=navsat_params_file,
             param_rewrites={'magnetic_declination_radians': '0.0'},
@@ -43,6 +58,20 @@ def generate_launch_description():
         FindPackageShare(package_name), 'robots', robot_model, 'config',
         'ekf_navsat_params.yaml'
     ])
+
+    ekf_navsat_params_file = IfElseSubstitution(
+        rtk,
+        if_value=RtkEkfYaml(source_file=ekf_navsat_params_file, param_rewrites={}),
+        else_value=ekf_navsat_params_file,
+    )
+    heading = Node(
+        package=package_name, executable='run_dragger_rtk_heading.py',
+        condition=IfCondition(rtk), output='screen',
+    )
+    # Scope this override to navsat_transform. Both EKFs still need imu/data.
+    navsat_heading = SetRemap(
+        src='navsat_transform:imu', dst='gps/heading_aligned', condition=IfCondition(rtk),
+    )
 
     # ==========================
     #
@@ -137,12 +166,15 @@ def generate_launch_description():
          'orientation_config_filepath': LaunchConfiguration('orientation_config_filepath'),
          'use_map_orientation_estimator': LaunchConfiguration('use_map_orientation_estimator')},
     )
-    robot_localizers = namespace_wrap(namespace, [outdoor_localizers, rtabmap, orientation])
+    robot_localizers = namespace_wrap(namespace, [
+        heading, navsat_heading, outdoor_localizers, rtabmap, orientation,
+    ])
 
     return LaunchDescription([
         
         DeclareLaunchArgument('namespace', default_value=''),
         DeclareLaunchArgument('use_sim_time', default_value='false'),
+        DeclareLaunchArgument('use_rtk_heading', default_value='true', choices=['true', 'false']),
         DeclareLaunchArgument(
             'imu_reports_true_north', default_value='false',
             description='True: use zero magnetic declination (i.e. for the Gazebo ENU IMU), set false for a real IMU reporting magnetic North'
@@ -173,6 +205,7 @@ def generate_launch_description():
         LogInfo(msg=[
             '============ starting Dragger LOCALIZERS  namespace="', namespace,
             '"  use_sim_time=', use_sim_time,
+            '  rtk_heading=', rtk,
             '  robot_model=', robot_model,
             '  localizer_type=', localizer_type,
             '  map=', map_file,

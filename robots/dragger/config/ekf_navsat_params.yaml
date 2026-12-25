@@ -72,7 +72,18 @@
     # and the filter's predicted uncertainty.
     odom1_pose_rejection_threshold: 3.0
 
-    # We trust IMU compass data (yaw) to be accurate:
+    # In RTK mode dragger.localizers.launch.py clears imu0_config[5]
+    # and supplies imu1=gps/heading. Otherwise imu0 supplies yaw and rate.
+    imu1_config: [false, false, false,
+                  false, false,  true,
+                  false, false, false,
+                  false, false, false,
+                  false, false, false]
+    imu1_differential: false
+    imu1_relative: false
+    imu1_queue_size: 5
+
+    # BNO08x (hardware) or simulated IMU
     imu0: imu/data
     imu0_config: [false, false, false,
                   false, false,  true,
