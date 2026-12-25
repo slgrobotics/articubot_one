@@ -12,13 +12,15 @@ Keep dragger_usb_serial.py and telemetry_radio_capture.py beside this file.
     python3 src/articubot_one/scripts/u-blox/dragger_moving_base.py --run --hz 5 --gnss px4 --radio
     python3 src/articubot_one/scripts/u-blox/dragger_moving_base.py --run --hz 4 --gnss gps-only --radio --no-nmea
 
-Preview only polls USB. --run temporarily sets secondary RAM, captures TX2
-for 60 seconds and restores RAM. Default is 1 Hz without radio corrections.
+Preview only polls USB. --run temporarily sets secondary RAM and waits for
+a fresh valid 3D fix (up to --fix-timeout, default 120 seconds). The capture
+then runs for --seconds (default 60). RAM is restored even on timeout.
+Default is 1 Hz without radio corrections.
 Use --no-nmea to silence NMEA output on UART1, USB and I2C for this test.
 The default profile retains current signals. After reset, all four major
 constellations at 5 Hz yielded no 4072.0 frames on Dragger.
 Exit 0 means preview or 4072.0 detected, 1 means absent, 2 means an error.
-Detection alone does not establish heading or continuous delivery. Each run
+Detection alone does not establish heading or continuous delivery. A completed run
 saves 57600.bin, settings.json and summary.json under ~/moving-base-captures.
 """
 
@@ -154,8 +156,37 @@ def position(fd):
     p = exchange(fd, PVT)
     if len(p) < 24:
         raise ValueError("Short NAV-PVT response")
-    return dict(fix_type=p[20], fix_ok=bool(p[21] & 1), satellites=p[23],
+    return dict(itow_ms=struct.unpack_from("<I", p)[0], fix_type=p[20], fix_ok=bool(p[21] & 1), satellites=p[23],
                 differential=bool(p[21] & 2), carrier=p[21] >> 6)
+
+
+def wait_for_fix(fd, timeout, result):
+    start = time.monotonic()
+    deadline = start + timeout
+    next_report = start
+    previous = None
+    try:
+        while time.monotonic() < deadline:
+            try:
+                sample = position(fd)
+            except TimeoutError:
+                print("NAV-PVT poll timed out. Waiting for a fresh fix.", flush=True)
+                continue
+            result["last_wait_pvt"] = sample
+            now = time.monotonic()
+            # The first reply may still describe the pre-configuration solution.
+            fresh = previous is not None and sample["itow_ms"] != previous
+            if now <= deadline and fresh and sample["fix_type"] == 3 and sample["fix_ok"]:
+                return sample
+            previous = sample["itow_ms"]
+            if now >= next_report:
+                print(f"Waiting for 3D fix ({now-start:.0f}s): {sample}", flush=True)
+                next_report = now + 5
+            time.sleep(max(0, min(0.5, deadline - now)))
+        result["fix_timeout_expired"] = True
+        raise TimeoutError(f"No fresh valid 3D fix within {timeout}s. Capture skipped.")
+    finally:
+        result["fix_wait_seconds"] = round(time.monotonic() - start, 3)
 
 
 def analyze(data, seconds, hz):
@@ -209,19 +240,19 @@ def run(args):
         print("Capture directory:", folder, flush=True)
         save(folder/"settings.json", {"chip": uid, "seconds": args.seconds,
              "gnss": args.gnss, "systems": enabled, "hz": args.hz, "radio": args.radio,
-             "no_nmea": args.no_nmea,
+             "no_nmea": args.no_nmea, "fix_timeout": args.fix_timeout,
              "before": {hex(k): v for k, v in initial.items()},
              "test": {hex(k): v for k, v in target.items()}})
         raw = folder/"57600.bin"
         result = dict(gnss=args.gnss, systems=enabled, seconds=args.seconds,
+                      fix_timeout=args.fix_timeout, capture_complete=False,
                       hz=args.hz, radio=args.radio, no_nmea=args.no_nmea, restored=False)
         with receiver(RX) as uart:
             try:
                 configure(fd, target)
-                settle = 5 if args.gnss == "default" else 15
-                print(f"RAM verified, including 0x20910300=1. Settling for {settle} seconds.", flush=True)
-                time.sleep(settle)
-                before = position(fd)
+                print(f"RAM verified, including 0x20910300=1. Waiting up to "
+                      f"{args.fix_timeout}s for a fresh valid 3D fix.", flush=True)
+                before = wait_for_fix(fd, args.fix_timeout, result)
                 result["start_pvt"] = before
                 print("Start NAV-PVT:", before)
                 print(f"Capturing GPIO15 for {args.seconds} seconds...", flush=True)
@@ -274,9 +305,13 @@ def main():
     parser.add_argument("--gnss", choices=("default", "gps-glo", "px4", "gps-only"), default="default",
                         help="default keeps current signals. gps-only keeps GPS, SBAS and QZSS")
     parser.add_argument("--hz", type=float, choices=PERIOD_MS, default=1)
-    parser.add_argument("--seconds", type=int, default=60)
+    parser.add_argument("--fix-timeout", type=int, default=120, metavar="SECONDS",
+                        help="time allowed for a fresh valid 3D fix before capture (default 120 s)")
+    parser.add_argument("--seconds", type=int, default=60, help="capture duration after fix (default 60 s)")
     parser.add_argument("--output", type=Path, default=Path.home() / "moving-base-captures")
     args = parser.parse_args()
+    if args.fix_timeout < 1:
+        parser.error("--fix-timeout must be positive")
     if args.seconds < 1:
         parser.error("--seconds must be positive")
     signal.signal(signal.SIGTERM, interrupt)
