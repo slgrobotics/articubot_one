@@ -302,6 +302,20 @@ python3 -u "$MB" --run --gnss gps-glo --hz 5 --radio  # F
 python3 -u "$MB" --run --gnss px4 --hz 5 --radio      # G
 ```
 
+With the PX4 signal profile and radio input enabled, Dragger delivered 60/60
+reference messages at 1 Hz but 0/300 at 5 Hz. The 1 Hz run had only 49 GPS
+and 49 GLONASS observation messages. Check both MSM4 counts as well as
+4072.0 before judging the stream usable for heading.
+
+To narrow down the rate dependence, keep the same profile and radio input.
+Run each command separately and check RAM restoration before continuing.
+
+```bash
+python3 -u "$MB" --run --gnss px4 --hz 2 --radio    # 500 ms, expect 120 per minute
+python3 -u "$MB" --run --gnss px4 --hz 2.5 --radio  # 400 ms, expect 150 per minute
+python3 -u "$MB" --run --gnss px4 --hz 4 --radio    # 250 ms, expect 240 per minute
+```
+
 Compare `received_4072_0` with `expected_4072_0` (60 at 1 Hz or 300 at
 5 Hz for the default duration). Check the start and end fixes. A single
 valid 4072.0 proves transmission only. Confirm heading on the main receiver

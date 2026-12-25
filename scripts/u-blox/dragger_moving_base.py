@@ -40,6 +40,7 @@ RX = Path("/dev/ttyAMA0")
 BAUD = 57600
 PVT = b"\x01\x07"
 KEY4072 = 0x20910300
+PERIOD_MS = {1: 1000, 2: 500, 2.5: 400, 4: 250, 5: 200}
 
 
 # CFG-SIGNAL group enable flags, also read for the unchanged profile.
@@ -54,7 +55,7 @@ def profile(hz, radio, gnss="default"):
     # with Galileo and BeiDou tracking disabled.
     target = {
         0x20030001: 0,  # TMODE disabled (no survey-in or fixed position)
-        0x30210001: 1000 // hz, 0x30210002: 1,
+        0x30210001: PERIOD_MS[hz], 0x30210002: 1,
         0x10530005: 1, 0x40530001: BAUD,  # UART2 enabled
         0x20530002: 1, 0x20530003: 0, 0x20530004: 0,  # 8N1
         0x10750004: int(radio),  # UART2 RTCM3 input
@@ -160,7 +161,7 @@ def analyze(data, seconds, hz):
         counts[message] += 1
     return dict(bytes=len(data), unparsed_bytes=len(data)-valid_bytes,
                 valid_frames=sum(counts.values()), messages=dict(counts),
-                expected_4072_0=seconds*hz, received_4072_0=counts["4072.0"],
+                expected_4072_0=round(seconds*hz), received_4072_0=counts["4072.0"],
                 rate_4072_0_hz=round(counts["4072.0"]/seconds, 3))
 
 
@@ -179,7 +180,7 @@ def run(args):
         initial = read_ram(fd, target)
         signals = read_ram(fd, SYSTEMS)
         enabled = [name for k, name in SYSTEMS.items() if target.get(k, signals[k])]
-        print(f"Secondary {uid}, TX2 {BAUD} 8N1, {args.hz} Hz, RTCM input={args.radio}")
+        print(f"Secondary {uid}, TX2 {BAUD} 8N1, {args.hz:g} Hz ({PERIOD_MS[args.hz]} ms), RTCM input={args.radio}")
         print(f"GNSS {args.gnss}: {', '.join(enabled)}")
         if args.hz == 5 and {"GPS", "GLONASS", "Galileo", "BeiDou"} <= set(enabled):
             print("WARNING: Dragger produced no 4072.0 at 5 Hz with all four "
@@ -258,7 +259,7 @@ def main():
     parser.add_argument("--radio", action="store_true", help="enable external RTCM input on RX2")
     parser.add_argument("--gnss", choices=("default", "gps-glo", "px4"), default="default",
                         help="keep current signals, GPS + GLONASS only, or PX4 mask 19")
-    parser.add_argument("--hz", type=int, choices=(1, 5), default=1)
+    parser.add_argument("--hz", type=float, choices=PERIOD_MS, default=1)
     parser.add_argument("--seconds", type=int, default=60)
     parser.add_argument("--output", type=Path, default=Path.home() / "moving-base-captures")
     args = parser.parse_args()
