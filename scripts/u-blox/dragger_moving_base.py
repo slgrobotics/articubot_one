@@ -10,10 +10,11 @@ Keep dragger_usb_serial.py and telemetry_radio_capture.py beside this file.
     python3 src/articubot_one/scripts/u-blox/dragger_moving_base.py --run
     python3 src/articubot_one/scripts/u-blox/dragger_moving_base.py --run --hz 5 --gnss gps-glo
     python3 src/articubot_one/scripts/u-blox/dragger_moving_base.py --run --hz 5 --gnss px4 --radio
-    python3 src/articubot_one/scripts/u-blox/dragger_moving_base.py --run --hz 4 --gnss gps-only --radio
+    python3 src/articubot_one/scripts/u-blox/dragger_moving_base.py --run --hz 4 --gnss gps-only --radio --no-nmea
 
 Preview only polls USB. --run temporarily sets secondary RAM, captures TX2
 for 60 seconds and restores RAM. Default is 1 Hz without radio corrections.
+Use --no-nmea to silence NMEA output on UART1, USB and I2C for this test.
 The default profile retains current signals. After reset, all four major
 constellations at 5 Hz yielded no 4072.0 frames on Dragger.
 Exit 0 means preview or 4072.0 detected, 1 means absent, 2 means an error.
@@ -51,7 +52,7 @@ SYSTEMS = {
 }
 
 
-def profile(hz, radio, gnss="default"):
+def profile(hz, radio, gnss="default", no_nmea=False):
     # Hold the MSM requests constant. PX4 also requests 1094 and 1124
     # with Galileo and BeiDou tracking disabled.
     target = {
@@ -65,6 +66,12 @@ def profile(hz, radio, gnss="default"):
         0x2091036A: 1, 0x2091036F: 1,  # Galileo and BeiDou MSM4
         0x20910305: 1, KEY4072: 1,  # 1230 and 4072.0
     }
+    if no_nmea:
+        target.update({
+            0x10740002: 0,  # CFG-UART1OUTPROT-NMEA
+            0x10780002: 0,  # CFG-USBOUTPROT-NMEA
+            0x10720002: 0,  # CFG-I2COUTPROT-NMEA
+        })
     if gnss != "default":
         # PX4 lawnmower mask 19: GPS (also QZSS), SBAS and GLONASS.
         extra = int(gnss in ("px4", "gps-only"))
@@ -173,7 +180,7 @@ def save(path, data):
 
 
 def run(args):
-    target = profile(args.hz, args.radio, args.gnss)
+    target = profile(args.hz, args.radio, args.gnss, args.no_nmea)
     with port(USB) as fd:
         uid = exchange(fd, b"\x27\x03")[4:].hex()
         if uid != DEVICES[USB] or descriptor(fd) != uid:
@@ -185,6 +192,7 @@ def run(args):
         enabled = [name for k, name in SYSTEMS.items() if target.get(k, signals[k])]
         print(f"Secondary {uid}, TX2 {BAUD} 8N1, {args.hz:g} Hz ({PERIOD_MS[args.hz]} ms), RTCM input={args.radio}")
         print(f"GNSS {args.gnss}: {', '.join(enabled)}")
+        print("UART1, USB and I2C NMEA output:", "disable during test" if args.no_nmea else "unchanged")
         if args.hz == 5 and {"GPS", "GLONASS", "Galileo", "BeiDou"} <= set(enabled):
             print("WARNING: Dragger produced no 4072.0 at 5 Hz with all four "
                   "constellations in Test C.", file=sys.stderr)
@@ -201,11 +209,12 @@ def run(args):
         print("Capture directory:", folder, flush=True)
         save(folder/"settings.json", {"chip": uid, "seconds": args.seconds,
              "gnss": args.gnss, "systems": enabled, "hz": args.hz, "radio": args.radio,
+             "no_nmea": args.no_nmea,
              "before": {hex(k): v for k, v in initial.items()},
              "test": {hex(k): v for k, v in target.items()}})
         raw = folder/"57600.bin"
         result = dict(gnss=args.gnss, systems=enabled, seconds=args.seconds,
-                      hz=args.hz, radio=args.radio, restored=False)
+                      hz=args.hz, radio=args.radio, no_nmea=args.no_nmea, restored=False)
         with receiver(RX) as uart:
             try:
                 configure(fd, target)
@@ -260,6 +269,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--run", action="store_true", help="configure RAM and capture (default preview)")
     parser.add_argument("--radio", action="store_true", help="enable external RTCM input on RX2")
+    parser.add_argument("--no-nmea", action="store_true",
+                        help="temporarily disable NMEA output on UART1, USB and I2C")
     parser.add_argument("--gnss", choices=("default", "gps-glo", "px4", "gps-only"), default="default",
                         help="default keeps current signals. gps-only keeps GPS, SBAS and QZSS")
     parser.add_argument("--hz", type=float, choices=PERIOD_MS, default=1)
