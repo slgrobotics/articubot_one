@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Compare Dragger's secondary F9P UART2 RTCM input at eight baud rates.
+"""
+Created by OpenAI GPT-6 (Codex) on 2026-12-22. This code was generated
+by AI and likely has not been reviewed by a human.
+
+Compare Dragger's secondary F9P UART2 RTCM input at eight baud rates.
 
 Stop GPS bringup, keep Dragger stationary and leave the telemetry radio on.
 From the ROS workspace root, omit --run for a read-only preflight.

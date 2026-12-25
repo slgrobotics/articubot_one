@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Check whether Dragger's secondary F9P emits RTCM 4072.0 on TX2 without ROS.
+"""
+Created by OpenAI GPT-6 (Codex) on 2026-12-25. This code was generated
+by AI and likely has not been reviewed by a human.
+
+Check whether Dragger's secondary F9P emits RTCM 4072.0 on TX2 without ROS.
 
 Stop both GPS drivers. After a configuration reset, allow the secondary
 to acquire a 3D fix outdoors. Tap secondary TX2 with Pi GPIO15 (pin 10),

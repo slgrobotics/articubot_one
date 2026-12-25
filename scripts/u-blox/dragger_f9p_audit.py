@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
 """
+Created by OpenAI GPT-6 (Codex) on 2026-12-21. This code was generated
+by AI and likely has not been reviewed by a human.
+
 Read the identity and configuration of both Dragger ZED-F9P receivers.
 
 Stop both GPS drivers and check that /dev/ttyGPS_MAIN and /dev/ttyGPS_SEC

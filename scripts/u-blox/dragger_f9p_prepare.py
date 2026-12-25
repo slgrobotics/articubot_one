@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Disable I2C NMEA in RAM before the two Dragger libusb drivers start.
+"""
+Created by OpenAI GPT-6 (Codex) on 2026-12-25. This code was generated
+by AI and likely has not been reviewed by a human.
+
+Disable I2C NMEA in RAM before the two Dragger libusb drivers start.
 
 ublox_dgnss 0.7.5 lacks CFG_I2COUTPROT_NMEA. Use the Linux serial ports
 while still bound to cdc_acm and release both before the driver processes

@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Capture telemetry radio TX on a Linux UART and identify valid serial frames.
+"""
+Created by OpenAI GPT-6 (Codex) on 2026-12-22. This code was generated
+by AI and likely has not been reviewed by a human.
+
+Capture telemetry radio TX on a Linux UART and identify valid serial frames.
 
 Free the Pi UART from the serial console and connect only RX and common ground.
 From the workspace root, sweep eight rates or inspect a saved binary sample.

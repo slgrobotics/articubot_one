@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Preview, program or verify one ZED-F9P USB serial string.
+"""
+Created by OpenAI GPT-6 (Codex) on 2026-12-21. This code was generated
+by AI and likely has not been reviewed by a human.
+
+Preview, program or verify one ZED-F9P USB serial string.
 
 Stop the GPS driver and select a free Linux USB serial port. Without --serial,
 use the receiver's own chip ID. Preview is read-only and is the default.

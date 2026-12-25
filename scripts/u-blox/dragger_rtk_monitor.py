@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Passively monitor Dragger's dual F9P ROS 2 topics at 5 Hz.
+"""
+Created by OpenAI GPT-6 (Codex) on 2026-12-25. This code was generated
+by AI and likely has not been reviewed by a human.
+
+Passively monitor Dragger's dual F9P ROS 2 topics at 5 Hz.
 
 Source the workspace and start dragger.gps.launch.py separately. Run
 python3 dragger_rtk_monitor.py for 30 minutes with five-minute reports,

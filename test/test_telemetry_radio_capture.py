@@ -1,4 +1,8 @@
-"""Check frame detection and the full receive-only telemetry sweep on a Linux PTY.
+"""
+Created by OpenAI GPT-6 (Codex) on 2026-12-22. This code was generated
+by AI and likely has not been reviewed by a human.
+
+Check frame detection and the full receive-only telemetry sweep on a Linux PTY.
 
     PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3 -m pytest test/test_telemetry_radio_capture.py
 

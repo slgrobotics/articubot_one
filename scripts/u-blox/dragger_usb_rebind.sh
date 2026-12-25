@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Created by OpenAI GPT-6 (Codex) on 2026-12-22. This code was generated
+# by AI and likely has not been reviewed by a human.
 
 # Restore Dragger's F9P serial ports after the USB drivers have stopped.
 #

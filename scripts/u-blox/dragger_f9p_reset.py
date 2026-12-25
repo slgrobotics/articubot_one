@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Restore Dragger F9P configuration defaults while keeping USB serial numbers.
+"""
+Created by OpenAI GPT-6 (Codex) on 2026-12-25. This code was generated
+by AI and likely has not been reviewed by a human.
+
+Restore Dragger F9P configuration defaults while keeping USB serial numbers.
 
 Stop GPS drivers and release the USB ports first. Run from ~/robot_ws on
 Dragger with dragger_usb_serial.py alongside this file. Preview is read-only.

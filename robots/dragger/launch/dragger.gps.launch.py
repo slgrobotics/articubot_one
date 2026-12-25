@@ -1,4 +1,7 @@
 """
+Created by OpenAI GPT-6 (Codex) on 2026-12-22. This code was generated
+by AI and likely has not been reviewed by a human.
+
 Launch Dragger's GPS receivers for standalone troubleshooting or normal bringup.
 
 With the ROS workspace sourced, start just the GPS components with:
