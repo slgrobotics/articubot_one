@@ -1,26 +1,15 @@
 #!/usr/bin/env python3
-"""
-Set each Dragger ZED-F9P USB serial string to its unique chip ID.
+"""Preview, program or verify one ZED-F9P USB serial string.
 
-Stop both GPS drivers and check that /dev/ttyGPS_MAIN and /dev/ttyGPS_SEC
-are available. Run from Dragger's ROS workspace root with fuser installed.
-Preview is the default and makes no changes.
+Stop the GPS driver and select a free Linux USB serial port. Without --serial,
+use the receiver's own chip ID. Preview is read-only and is the default.
 
-    python3 src/articubot_one/scripts/u-blox/dragger_usb_serial.py preview
+    python3 dragger_usb_serial.py --port /dev/ttyACM1
+    python3 dragger_usb_serial.py program --port /dev/ttyACM1 --serial rover
+    python3 dragger_usb_serial.py program --port /dev/ttyACM2 --serial moving_base
 
-Review the proposed serials. The program command checks both chip IDs against
-DEVICES before writing only the USB serial fields in FLASH and battery-backed
-RAM (BBR) as needed. It refuses to overwrite an unexpected serial.
-
-    python3 src/articubot_one/scripts/u-blox/dragger_usb_serial.py program
-
-After programming, remove USB and external power from both receivers, then
-reconnect them and run the read-only check.
-
-    python3 src/articubot_one/scripts/u-blox/dragger_usb_serial.py verify
-
-Expect PASS for each receiver when Linux, RAM and FLASH match its chip ID.
-BBR may return no value after a power cycle. A conflicting value fails verification.
+Program replaces the selected receiver's saved serial. Power-cycle the board,
+check its port again, then use verify with the same target serial.
 """
 
 import argparse
@@ -35,9 +24,11 @@ import termios
 import time
 import tty
 
+# Used by the Dragger reset and moving-base tools only, not by this CLI.
 DEVICES = {"/dev/ttyGPS_MAIN": "d84cb288de", "/dev/ttyGPS_SEC": "bc405281dc"}
 KEYS = tuple(range(0x50650015, 0x50650019))
 SET = b"\x06\x8a"
+DELETE = b"\x06\x8c"
 GET = b"\x06\x8b"
 
 
@@ -84,8 +75,8 @@ def exchange(fd, msg, payload=b""):
             kind, body, buf = buf[2:4], buf[6:n-2], buf[n:]
             if kind == b"\x05\x00" and body == msg:
                 raise Nak(msg.hex())
-            if msg == SET:
-                if kind == b"\x05\x01" and body == SET:
+            if msg in (SET, DELETE):
+                if kind == b"\x05\x01" and body == msg:
                     return
             elif kind == msg:
                 return body
@@ -138,60 +129,66 @@ def read_serial(fd, layer):
     return b"".join(parts[k] for k in KEYS)
 
 
-def run(mode):
-    with contextlib.ExitStack() as stack:
-        pending = []
-        failed = False
-        for path, expected in DEVICES.items():
-            print(path, flush=True)
-            fd = stack.enter_context(port(path))
-            uid = exchange(fd, b"\x27\x03")
-            if len(uid) != 9 or uid[4:].hex() != expected:
-                raise RuntimeError("Unexpected chip ID " + uid[4:].hex())
-            target = uid[4:].hex().encode("ascii").ljust(32, b"\0")
-            usb = descriptor(fd)
-            print(f"  chip={expected}  Linux USB serial={usb!r}")
-            values = [read_serial(fd, layer) for layer in range(3)]
-            for name, val in zip(("RAM", "BBR", "FLASH"), values):
-                print(" ", name, "NAK (no value returned)" if val is None else repr(val.rstrip(bytes(1))))
-            if mode == "verify":
-                ram, bbr, flash = values
-                ok = (usb == expected and ram == flash == target
-                      and bbr in (None, target))
-                print("  PASS" if ok else "  FAIL")
-                failed |= not ok
-                continue
-            if usb not in ("", expected) or any(v not in (None, bytes(32), target) for v in values):
-                raise RuntimeError("Unexpected existing serial. Refusing to overwrite.")
-            if values[2] == target and values[1] in (None, target):
-                print("  Already saved in FLASH.")
-                continue
-            mask = (2 if values[1] != target else 0) | (4 if values[2] != target else 0)
-            if mask:
-                pending.append((path, fd, target, mask))
-                print("  Planned serial write:", expected, "layers:", {2:"BBR",4:"FLASH",6:"BBR + FLASH"}[mask])
-            else:
-                print("  Already saved.")
-        if failed:
-            raise RuntimeError("Post-boot verification failed")
-        if mode != "program":
+def serial_string(value):
+    if not 1 <= len(value) <= 32 or not value.isascii() or not value.isprintable():
+        raise argparse.ArgumentTypeError("use 1 to 32 printable ASCII characters")
+    if value != value.strip():
+        raise argparse.ArgumentTypeError("avoid leading or trailing whitespace")
+    return value
+
+
+def run(mode, path, serial=None):
+    with port(path) as fd:
+        usb = descriptor(fd)
+        if b"MOD=ZED-F9P" not in exchange(fd, b"\x0a\x04"):
+            raise RuntimeError("Expected a ZED-F9P")
+        uid = exchange(fd, b"\x27\x03")
+        if len(uid) != 9:
+            raise RuntimeError("Invalid SEC-UNIQID response")
+        chip = uid[4:].hex()
+        expected = chip if serial is None else serial
+        target = expected.encode("ascii").ljust(32, b"\0")
+        print(f"{path}  chip={chip}  Linux USB serial={usb!r}  target={expected!r}")
+        ram, bbr, flash = [read_serial(fd, layer) for layer in range(3)]
+        for name, value in (("RAM", ram), ("BBR", bbr), ("FLASH", flash)):
+            print(" ", name, "NAK (no value returned)" if value is None else repr(value.rstrip(bytes(1))))
+        if mode == "verify":
+            if usb != expected or ram != target or flash != target or bbr not in (None, target):
+                raise RuntimeError("FAIL: post-boot serial mismatch")
+            print("PASS")
             return
-        for path, fd, target, mask in pending:
-            print("Programming", path, flush=True)
-            payload = bytes([0, mask, 0, 0]) + b"".join(
-                struct.pack("<I8s", k, target[i*8:i*8+8]) for i, k in enumerate(KEYS))
-            exchange(fd, SET, payload)
-            for layer in (2, 1):
-                if read_serial(fd, layer) != target:
-                    raise RuntimeError(path + " saved serial readback failed in layer " + str(layer))
-            print("  FLASH and BBR readback passed")
-        print("Power-cycle both receivers, then run verify.")
+
+        # BBR can be empty after a full power cycle. Avoid rewriting it
+        # when flash already contains the desired serial.
+        mask = 4 if flash != target else 0
+        if bbr != target and (bbr is not None or mask):
+            mask |= 2
+        if not mask:
+            print("Already saved. No write needed.")
+            if ram != target or usb != expected:
+                print("Power-cycle the receiver and verify.")
+            return
+        layers = {2: "BBR", 4: "FLASH", 6: "BBR + FLASH"}[mask]
+        print(f"Planned serial write: {expected!r} to {layers}")
+        if mode == "preview":
+            print("Preview only. No changes made.")
+            return
+        payload = bytes([0, mask, 0, 0]) + b"".join(
+            struct.pack("<I8s", key, target[i*8:i*8+8]) for i, key in enumerate(KEYS))
+        exchange(fd, SET, payload)
+        for layer in (2, 1):
+            if read_serial(fd, layer) != target:
+                raise RuntimeError(f"Saved serial readback failed in layer {layer}")
+        print("FLASH and BBR readback passed. Power-cycle the receiver and verify.")
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("mode", choices=["preview", "program", "verify"], default="preview", nargs="?")
+    parser.add_argument("--port", required=True, help="one receiver, e.g. /dev/ttyGPS_MAIN")
+    parser.add_argument("--serial", type=serial_string, help="target USB serial (default: chip ID)")
+    args = parser.parse_args()
     try:
-        run(parser.parse_args().mode)
-    except (OSError, RuntimeError, Nak) as exc:
+        run(args.mode, args.port, args.serial)
+    except (OSError, RuntimeError, Nak, ValueError) as exc:
         raise SystemExit(f"Stopped: {type(exc).__name__}: {exc}. Run preview to inspect current state.")

@@ -104,36 +104,61 @@ opens devices through libusb and selects by USB serial, so the two udev
 aliases alone could not select the correct boards. See the
 [driver's multi-device instructions](https://github.com/aussierobots/ublox_dgnss/blob/main/README.md#multi-device-scenarios).
 
-**Dragger's two boards are already programmed.** For these boards, skip to
-`verify`. For replacement hardware, first match the audited IDs to the
-physical roles and update both the
-[serial utility](https://github.com/slgrobotics/articubot_one/blob/lyrical/scripts/u-blox/dragger_usb_serial.py)
-and the launch file. The utility checks both IDs before the first write.
+The [serial utility](https://github.com/slgrobotics/articubot_one/blob/lyrical/scripts/u-blox/dragger_usb_serial.py)
+handles one ZED-F9P per invocation. Supply `--port` every time. Omitting
+`--serial` uses the chip ID read from that receiver. No script edit is
+needed to program a replacement. With no mode specified, the utility
+previews the current and proposed values without writing.
+
+**Dragger already uses chip IDs.** To verify the current boards, run
 
 ```bash
-python3 src/articubot_one/scripts/u-blox/dragger_usb_serial.py preview
+cd ~/robot_ws
+SCRIPT=src/articubot_one/scripts/u-blox/dragger_usb_serial.py
+python3 "$SCRIPT" verify --port /dev/ttyGPS_MAIN
+python3 "$SCRIPT" verify --port /dev/ttyGPS_SEC
 ```
 
-Only run the following command when the preview shows the intended changes.
-It writes the four USB serial fields (`CFG-USB-SERIAL_NO_STR0` through
-`STR3`) to FLASH and BBR as needed. It leaves the active RAM settings alone.
+For a replacement, preview the selected port and check the displayed chip
+ID before programming. For example, to use the chip ID on a new main board:
 
 ```bash
-python3 src/articubot_one/scripts/u-blox/dragger_usb_serial.py program
+python3 "$SCRIPT" --port /dev/ttyGPS_MAIN
+python3 "$SCRIPT" program --port /dev/ttyGPS_MAIN
 ```
 
-After programming, remove both USB and external board power, reconnect
-both boards and verify before starting ROS.
+**Custom names are optional.** The following examples use `rover` and
+`moving_base`. Each `program` command replaces the selected board’s saved
+serial. Keep the names distinct and use 1–32 printable ASCII characters
+without leading or trailing spaces.
 
 ```bash
-python3 src/articubot_one/scripts/u-blox/dragger_usb_serial.py verify
-ls -l /dev/serial/by-id/
+python3 "$SCRIPT" preview --port /dev/ttyGPS_MAIN --serial rover
+python3 "$SCRIPT" preview --port /dev/ttyGPS_SEC --serial moving_base
+python3 "$SCRIPT" program --port /dev/ttyGPS_MAIN --serial rover
+python3 "$SCRIPT" program --port /dev/ttyGPS_SEC --serial moving_base
 ```
 
-Expect two PASS results and two distinct u-blox entries. Before cycling
-power, Linux and RAM still showed blank serials. Afterward, Linux, RAM and
-FLASH matched the chip IDs. BBR returned NAK on both boards. The corrected
-verifier accepts that result and rejects a conflicting BBR value.
+The utility writes only the four USB serial fields in FLASH and BBR as
+needed. Remove USB and external power from each programmed receiver, then
+reconnect it and check the port mapping. Verify with the same target used
+for programming. For the custom names above, run
+
+```bash
+ls -l /dev/ttyGPS_* /dev/serial/by-id/
+python3 "$SCRIPT" verify --port /dev/ttyGPS_MAIN --serial rover
+python3 "$SCRIPT" verify --port /dev/ttyGPS_SEC --serial moving_base
+```
+
+`PASS` means Linux, RAM and FLASH match the target. BBR may return NAK
+after a power cycle. A conflicting BBR value fails verification.
+
+**Before changing Dragger’s serials**, account for the launch file’s
+`DEVICE_SERIAL_STRING` values and the USB rebind, reset, moving-base and
+radio baud tools. These still expect the chip IDs in the hardware table.
+Custom names require updating those checks separately. To restore a board’s
+chip ID, repeat `program` without `--serial`, power-cycle and verify without
+`--serial`.
 
 ## Launch the dual receivers
 
