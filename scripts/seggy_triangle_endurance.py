@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Run p1 -> p2 -> p3 repeatedly using Nav2 NavigateToPose.
+
+"""
+Created by OpenAI GPT-6 (Codex). This code was generated
+by AI and likely has not been reviewed by a human.
+
+Run p1 -> p2 -> p3 repeatedly using Nav2 NavigateToPose.
 
 With Seggy parked at p3 and localized in map, source the ROS workspace and run:
     python3 src/articubot_one/scripts/seggy_triangle_endurance.py --cycles 10

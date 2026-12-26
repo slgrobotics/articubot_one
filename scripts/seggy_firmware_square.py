@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
+
 r"""
+Created by OpenAI GPT-6 (Codex). This code was generated
+by AI and likely has not been reviewed by a human.
+
 Measure Seggy firmware response while driving an encoder-controlled 1 meter square.
 
 Run on Seggy with ROS and other serial clients stopped, a clear test area,

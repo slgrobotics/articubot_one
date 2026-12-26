@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+
 #
 # Show the current branch and modified files for each Git repository
 # directly below a directory.

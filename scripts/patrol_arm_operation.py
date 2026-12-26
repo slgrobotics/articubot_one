@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
+
 """
+Created by OpenAI GPT-6 (Codex). This code was generated
+by AI and likely has not been reviewed by a human.
+
 Run a named arm operation for a patrol stop, an MCP request, or travel preparation.
 
 Set executable to "articubot_one patrol_arm_operation.py" in a task YAML.

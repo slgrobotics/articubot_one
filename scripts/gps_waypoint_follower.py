@@ -1,4 +1,6 @@
 
+#!/usr/bin/env python3
+
 """
 Navigate to GPS waypoints loaded from a YAML file.
 

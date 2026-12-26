@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Compare a reverse-heading NavigateToPose goal with DriveOnHeading then Spin.
+
+"""
+Created by OpenAI GPT-6 (Codex). This code was generated
+by AI and likely has not been reviewed by a human.
+
+Compare a reverse-heading NavigateToPose goal with DriveOnHeading then Spin.
 
 Source the ROS workspace before running. By default the test sends a goal 1 m
 ahead with a reversed final heading. Use --split for two separate actions.

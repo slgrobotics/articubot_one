@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 
+# Created by OpenAI GPT-6 (Codex). This code was generated
+# by AI and likely has not been reviewed by a human.
+
 # Exercise repeated docking and undocking cycles for Seggy's real_v_bay.
 #
 # From the workspace root, preview three sampled staging goals with:

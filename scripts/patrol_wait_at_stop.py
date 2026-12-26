@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
+
 r"""
+Created by OpenAI GPT-6 (Codex). This code was generated
+by AI and likely has not been reviewed by a human.
+
 Wait for a configured duration at one patrol stop.
 
 Set the task's executable to "articubot_one patrol_wait_at_stop.py" and give

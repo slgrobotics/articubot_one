@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
+
 """
+Created by OpenAI GPT-6 (Codex). This code was generated
+by AI and likely has not been reviewed by a human.
+
 Measure Seggy's AMCL pose during an in-place rotation.
 
 The script commands a signed angular velocity and counts turns using wheel

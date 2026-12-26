@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 
 r"""
+Created by OpenAI GPT-6 (Codex). This code was generated
+by AI and likely has not been reviewed by a human.
+
 Run a configured in-place rotation for one Seggy patrol stop.
 
 See https://github.com/slgrobotics/turtlebot3-autonomous-patrol/blob/lyrical/README.md#run-custom-scripts-at-patrol-stops

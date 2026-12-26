@@ -1,4 +1,8 @@
 #!/usr/bin/env bash
+
+# Created by OpenAI GPT-6 (Codex). This code was generated
+# by AI and likely has not been reviewed by a human.
+#
 # Combine the patrol scripts' MCP capability descriptions into one YAML document.
 #
 # From the repository root, run:

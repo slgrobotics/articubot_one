@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
+
 """
+Created by OpenAI GPT-6 (Codex). This code was generated
+by AI and likely has not been reviewed by a human.
+
 Play speech or a prerecorded WAV at a patrol stop.
 
 Set executable to "articubot_one patrol_say_at_stop.py" in the task YAML.
