@@ -174,7 +174,7 @@ after a power cycle. A conflicting BBR value fails verification.
 
 ## Save the I2C NMEA setting
 
-> ZED-F9P devices do not work at 5 Hz when NMEA output is enabled. You have to disable it, and the ROS2 driver cannot do it on I2C.
+> ZED-F9P devices do not work at 5 Hz when NMEA output is enabled. You have to disable it, and the ROS2 driver cannot do it [on I2C](https://github.com/aussierobots/ublox_dgnss/issues/81).
 
 Run this once on Dragger after programming the USB serials. The ROS driver
 `ublox_dgnss` 0.7.5 cannot configure I2C NMEA output. The standalone
