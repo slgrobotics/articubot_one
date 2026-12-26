@@ -37,47 +37,50 @@ second receiver to improve accuracy. Dragger uses this twice. A nearby
 station helps the robot find its position on the map. The rear receiver
 helps the front receiver measure the direction between the two antennas.
 
-**Test status.** On a [five-minute drive](#straight-driving-comparison),
-RTK heading agreed more closely with forward travel than the BNO08x
-compass in all 32 straight sections. The global filter integration passed
-an isolated ROS test with synthetic inputs. A drive with the new filter
-is still needed.
+> **Tip:** Check the [RTK Base Station](https://github.com/slgrobotics/Esp32_RTK_BaseStation) project and the ROS2 [u-blox driver](https://github.com/aussierobots/ublox_dgnss).
 
 ## Hardware and wiring
 
-We used two SparkFun boards with u-blox ZED-F9P receivers, firmware
+Dragger robot uses two SparkFun boards with u-blox ZED-F9P receivers, firmware
 HPG 1.51 and protocol 27.50. Both connect directly to the onboard computer
 over USB. RTCM3 is the correction message format on the serial links.
 
 ```text
-Nearby reference station
+Nearby RTK Base ("reference") station
           |
-     telemetry radio
+     telemetry radio link (a pair of Holybro SiK 500 mW)
+          |
           | RTCM3 at 57600 baud
           v
-   UART2 RX   Secondary F9P (moving base)  USB -- /dev/ttyGPS_SEC
+   UART2 RX   Secondary F9P ("moving base")  USB -- /dev/ttyGPS_SEC
    UART2 TX
+          |
           | moving-base RTCM3 at 57600 baud
           v
-   UART2 RX   Main F9P (rover)             USB -- /dev/ttyGPS_MAIN
+   UART2 RX   Main F9P ("rover")             USB -- /dev/ttyGPS_MAIN
 ```
 
-The secondary generates its own moving-base messages. Its UART2 receive
+The secondary F9P generates its own moving-base messages. Its UART2 receive
 and transmit lines share one baud rate, so changing the inter-receiver rate
 also affects the radio input. Both receivers use 8 data bits, no parity
-and one stop bit. Keep the existing wiring and 57600 baud on both ends.
+and one stop bit.
 
 | Role | USB serial and chip ID | ROS frame | Antenna location |
 |---|---|---|---|
 | Main rover | `d84cb288de` | `gps_link` | Above `base_link`, 0.75 m above the floor |
 | Secondary moving base | `bc405281dc` | `gps_secondary_link` | Centered 0.53 m behind `base_link`, at its height |
 
-The antennas are at different heights. On level ground, **0.53 m is the
-horizontal separation**. The full three-dimensional baseline is longer.
+The antennas can be at different heights. On Dragger on level ground, **0.53 m is the
+horizontal separation** - and ~0.4 m vertically.
+
+> **Note:**
+> - Dragger's `/etc/udev/rules.d/99-robot.rules` [assigns](https://github.com/slgrobotics/robots_bringup/blob/main/Docs/Sensors/PersistentUSB.md) the main and secondary
+> aliases by physical USB port (`1.1` and `1.2` respectively). The Linux `ttyACM` numbers might swap between reboots.
+> - ROS2 driver removes the device links. Use [this script](https://github.com/slgrobotics/articubot_one/blob/lyrical/scripts/u-blox/dragger_usb_rebind.sh) to rebind them.
 
 ## Identify both receivers
 
-Run the commands on Dragger from the ROS workspace root. The Python tools
+Run the commands on from the ROS workspace root (`~/robot_ws`). The Python tools
 use the standard library and Linux utilities `fuser` and `udevadm`. Stop
 both driver processes and their parent launch before opening the serial
 ports. Keep the boards powered to inspect settings left in RAM.
@@ -93,45 +96,48 @@ grep -E '^(===|FWVER|PROTVER|MOD=|SEC-UNIQID|RAM 0x(40530001|30210001|30210002|1
 
 The [read-only audit](https://github.com/slgrobotics/articubot_one/blob/lyrical/scripts/u-blox/dragger_f9p_audit.py)
 polls both receivers. Each configuration row shows the layer, key, raw
-bytes and unsigned integer value. RAM is the active configuration. BBR is
-battery-backed RAM. FLASH survives loss of power. Our first audit returned
-1,499 RAM keys per receiver before the next page request returned a negative
-acknowledgment (NAK). A NAK alone does not prove that a layer is empty.
+bytes and unsigned integer value:
+- **RAM** is the active configuration.
+- **BBR** is battery-backed RAM.
+- **FLASH** survives loss of power.
 
-Dragger's `/etc/udev/rules.d/99-robot.rules` assigns the main and secondary
-aliases by physical USB port (`1.1` and `1.2` respectively). The Linux
-`ttyACM` numbers swapped during testing. Always check the chip IDs against
-the table before programming a replacement board or moving a cable.
+> Always check the chip IDs against the table before programming a replacement board or moving a cable.
 
 ## Program USB serials once
 
+> **Important:** the ROS2 [u-blox driver](https://github.com/aussierobots/ublox_dgnss) relies on `DEVICE_SERIAL_STRING` values for identifying *main* and *secondary* GPS devices.
+> These values must be programed into ZED-F9P `FLASH` memory.
+
 Both boards originally advertised the same product name and no USB serial.
-Only one u-blox entry appeared under `/dev/serial/by-id/`. The ROS driver
-opens devices through libusb and selects by USB serial, so the two udev
+Only one u-blox entry appeared under `/dev/serial/by-id/`.
+
+The ROS driver opens devices through `libusb` and selects by `USB serial`, so the two udev
 aliases alone could not select the correct boards. See the
 [driver's multi-device instructions](https://github.com/aussierobots/ublox_dgnss/blob/main/README.md#multi-device-scenarios).
 
 The [serial utility](https://github.com/slgrobotics/articubot_one/blob/lyrical/scripts/u-blox/dragger_usb_serial.py)
-handles one ZED-F9P per invocation. Supply `--port` every time. Omitting
-`--serial` uses the chip ID read from that receiver. No script edit is
-needed to program a replacement. With no mode specified, the utility
-previews the current and proposed values without writing.
+handles one ZED-F9P per invocation. Supply `--port` every time.
 
-**Dragger already uses chip IDs.** To verify the current boards, run
+Omitting `--serial` uses the chip ID read from that receiver. No script edit is
+needed to program a replacement.
+
+With no mode specified, the utility previews the current and proposed values without writing.
+
+To verify the current boards, run
 
 ```bash
 cd ~/robot_ws
-SCRIPT=src/articubot_one/scripts/u-blox/dragger_usb_serial.py
-python3 "$SCRIPT" verify --port /dev/ttyGPS_MAIN
-python3 "$SCRIPT" verify --port /dev/ttyGPS_SEC
+python3 src/articubot_one/scripts/u-blox/dragger_usb_serial.py verify --port /dev/ttyGPS_MAIN
+python3 src/articubot_one/scripts/u-blox/dragger_usb_serial.py verify --port /dev/ttyGPS_SEC
 ```
 
 For a replacement, preview the selected port and check the displayed chip
 ID before programming. For example, to use the chip ID on a new main board:
 
 ```bash
-python3 "$SCRIPT" --port /dev/ttyGPS_MAIN
-python3 "$SCRIPT" program --port /dev/ttyGPS_MAIN
+cd ~/robot_ws
+python3 src/articubot_one/scripts/u-blox/dragger_usb_serial.py --port /dev/ttyGPS_MAIN
+python3 src/articubot_one/scripts/u-blox/dragger_usb_serial.py program --port /dev/ttyGPS_MAIN
 ```
 
 **Custom names are optional.** The following examples use `rover` and
@@ -140,10 +146,9 @@ serial. Keep the names distinct and use 1–32 printable ASCII characters
 without leading or trailing spaces.
 
 ```bash
-python3 "$SCRIPT" preview --port /dev/ttyGPS_MAIN --serial rover
-python3 "$SCRIPT" preview --port /dev/ttyGPS_SEC --serial moving_base
-python3 "$SCRIPT" program --port /dev/ttyGPS_MAIN --serial rover
-python3 "$SCRIPT" program --port /dev/ttyGPS_SEC --serial moving_base
+cd ~/robot_ws
+python3 src/articubot_one/scripts/u-blox/dragger_usb_serial.py preview --port /dev/ttyGPS_MAIN --serial rover
+python3 src/articubot_one/scripts/u-blox/dragger_usb_serial.py preview --port /dev/ttyGPS_SEC --serial moving_base
 ```
 
 The utility writes only the four USB serial fields in FLASH and BBR as
@@ -152,22 +157,24 @@ reconnect it and check the port mapping. Verify with the same target used
 for programming. For the custom names above, run
 
 ```bash
+cd ~/robot_ws
 ls -l /dev/ttyGPS_* /dev/serial/by-id/
-python3 "$SCRIPT" verify --port /dev/ttyGPS_MAIN --serial rover
-python3 "$SCRIPT" verify --port /dev/ttyGPS_SEC --serial moving_base
+python3 src/articubot_one/scripts/u-blox/dragger_usb_serial.py verify --port /dev/ttyGPS_MAIN --serial rover
+python3 src/articubot_one/scripts/u-blox/dragger_usb_serial.py verify --port /dev/ttyGPS_SEC --serial moving_base
 ```
 
 `PASS` means Linux, RAM and FLASH match the target. BBR may return NAK
 after a power cycle. A conflicting BBR value fails verification.
 
-**Before changing Dragger’s serials**, account for the launch file’s
-`DEVICE_SERIAL_STRING` values and the USB rebind, reset, preparation, moving-base and
-radio baud tools. These still expect the chip IDs in the hardware table.
-Custom names require updating those checks separately. To restore a board’s
-chip ID, repeat `program` without `--serial`, power-cycle and verify without
-`--serial`.
+> **Before changing serials**, account for the launch file’s
+> `DEVICE_SERIAL_STRING` values and the USB rebind, reset, preparation, moving-base and
+> radio baud tools. These still expect the chip IDs in the hardware table.
+> Custom names require updating those checks separately. To restore a board’s
+> chip ID, repeat `program` without `--serial`, power-cycle and verify without `--serial`.
 
 ## Save the I2C NMEA setting
+
+> ZED-F9P devices do not work at 5 Hz when NMEA output is enabled. You have to disable it, and the ROS2 driver cannot do it on I2C.
 
 Run this once on Dragger after programming the USB serials. The ROS driver
 `ublox_dgnss` 0.7.5 cannot configure I2C NMEA output. The standalone
@@ -214,9 +221,8 @@ Ordinary restarts require no preparation.
 ## Launch the dual receivers
 
 The [Dragger GPS launch](https://github.com/slgrobotics/articubot_one/blob/lyrical/robots/dragger/launch/dragger.gps.launch.py)
-starts two independent `ublox_dgnss_node` processes and one
-`ublox_nav_sat_fix_hp_node` converter. We tested device selection with
-ROS 2 Lyrical and `ublox_dgnss` 0.7.5. Build after updating the workspace.
+starts two independent `ublox_dgnss_node` processes and one `ublox_nav_sat_fix_hp_node` converter.
+We tested device selection with ROS 2 Lyrical and `ublox_dgnss` 0.7.5.
 
 ```bash
 cd ~/robot_ws
@@ -230,21 +236,20 @@ For standalone troubleshooting, the command above starts only GPS components.
 Both `dragger.sensors.launch.py` and the full `dragger.launch.py` already
 include this GPS launch. Stop the standalone launch before starting either.
 
-To use the serial NMEA receiver, install `nmea_navsat_driver`, comment out
-the UBX `gps_nodes` line near the end of `dragger.gps.launch.py`, uncomment
-the NMEA line and rebuild. NMEA uses `/dev/ttyUSBGPS` at 115200 baud.
-Both choices publish `/gps/fix`. The checks below assume dual UBX.
+> To use the serial NMEA receiver, install `nmea_navsat_driver`, comment out the UBX `gps_nodes` line near the end of `dragger.gps.launch.py`,
+> uncomment the NMEA line and rebuild. NMEA uses `/dev/ttyUSBGPS` at 115200 baud. Both choices publish `/gps/fix`. The checks below assume dual UBX.
 
 The UBX launch selects both receivers directly by USB serial. It never
 runs the preparation tool or checks the saved I2C setting. The serial
 aliases may disappear while the drivers claim USB. They are unnecessary
-for ROS startup. ROS disables NMEA on UART1, UART2 and USB in RAM.
-I2C uses the [saved setting](#save-the-i2c-nmea-setting).
+for ROS startup. 
 
-We adapted the PX4 lawnmower profile `50005_lawnMower1_config` to use all
-four major constellations and suppress NMEA output on both receivers.
-The launch leaves the programmed serials in place. Avoid copying the
-lawnmower's `GPS_CFG_WIPE` step, which requests a configuration wipe.
+ROS disables NMEA on UART1, UART2 and USB in RAM. I2C uses the [saved setting](#save-the-i2c-nmea-setting).
+
+Dragger uses all four major constellations and suppresses NMEA output on both receivers.
+The launch leaves the programmed serials in place.
+
+> The `d84cb288de` and `bc405281dc` represent Dragger's F9P chip numbers - yours will be different. 
 
 | Setting | Main | Secondary |
 |---|---|---|
