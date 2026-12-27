@@ -37,7 +37,10 @@ second receiver to improve accuracy. Dragger uses this twice. A nearby
 station helps the robot find its position on the map. The rear receiver
 helps the front receiver measure the direction between the two antennas.
 
-> **Tip:** Check the [RTK Base Station](https://github.com/slgrobotics/Esp32_RTK_BaseStation) project and the ROS2 [u-blox driver](https://github.com/aussierobots/ublox_dgnss).
+> **Tip:** Check out:
+> - the [RTK Base Station](https://github.com/slgrobotics/Esp32_RTK_BaseStation) project
+> - the ROS2 [u-blox driver](https://github.com/aussierobots/ublox_dgnss)
+> - a ZED-F9P Moving Base [Application Note](https://content.u-blox.com/sites/default/files/documents/ZED-F9P-MovingBase_AppNote_UBX-19009093.pdf)
 
 ## Hardware and wiring
 
