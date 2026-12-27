@@ -43,11 +43,16 @@ helps the front receiver measure the direction between the two antennas.
 > - the [RTK Base Station](https://github.com/slgrobotics/Esp32_RTK_BaseStation) project
 > - the ROS2 [u-blox driver](https://github.com/aussierobots/ublox_dgnss)
 > - a ZED-F9P Moving Base [Application Note](https://content.u-blox.com/sites/default/files/documents/ZED-F9P-MovingBase_AppNote_UBX-19009093.pdf)
+> - SparkFun GPS-RTK-SMA ZED-F9P [Breakout](https://www.sparkfun.com/sparkfun-gps-rtk-sma-breakout-zed-f9p-qwiic.html)
 
 ## Hardware and wiring
 
 Dragger robot uses two SparkFun boards with u-blox ZED-F9P receivers, firmware
-HPG 1.51 and protocol 27.50. Both connect directly to the onboard computer
+HPG 1.51 and protocol 27.50.
+
+<img width="2002" height="1338" alt="Screenshot From 2026-12-27 11-14-44" src="https://github.com/user-attachments/assets/293da019-0c25-4b5d-afc6-12ad34e1bbce" />
+
+Both receivers connect directly to the onboard computer
 over USB. RTCM3 is the correction message format on the serial links.
 
 ```text
