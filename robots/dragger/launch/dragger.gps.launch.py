@@ -15,8 +15,8 @@ Enable exactly one gps_nodes assignment near the end of this file and rebuild
 articubot_one after switching modes. Both modes publish NavSatFix on /gps/fix
 under the optional robot namespace.
 
-Run dragger_f9p_prepare.py --apply once during setup and after factory resets
-to disable I2C NMEA output. See scripts/u-blox/README.md for verification.
+Requires an F9P driver with CFG_I2COUTPROT_NMEA support. Only the USB
+serial strings need to be saved on the receivers.
 
 UBX (default) selects two ZED-F9Ps by USB serial and requests 5 Hz updates.
 The rear moving base receives radio corrections and sends its own RTCM stream
@@ -112,6 +112,7 @@ def generate_launch_description():
         'CFG_UART2INPROT_RTCM3X': True,
         'CFG_UART2INPROT_NMEA': False,
         'CFG_UART2INPROT_UBX': False,
+        'CFG_I2COUTPROT_NMEA': False,
         'CFG_UART1OUTPROT_NMEA': False,
         'CFG_UART2OUTPROT_NMEA': False,
         'CFG_UART2OUTPROT_UBX': False,

@@ -179,10 +179,15 @@ after a power cycle. A conflicting BBR value fails verification.
 
 ## Save the I2C NMEA setting
 
-> ZED-F9P devices do not work at 5 Hz when NMEA output is enabled. You have to disable it, and the ROS2 driver cannot do it [on I2C](https://github.com/aussierobots/ublox_dgnss/issues/81).
+Dragger’s updated driver applies `CFG_I2COUTPROT_NMEA: false` in RAM on
+both receivers at launch. Keep only the chip-ID USB serials in persistent
+storage. After a reset with `dragger_f9p_reset.py`, verify both receivers
+before launching ROS. The reset preserves the serials. Skip the preparation
+tool with this driver.
 
-Run this once on Dragger after programming the USB serials. The ROS driver
-`ublox_dgnss` 0.7.5 cannot configure I2C NMEA output. The standalone
+**Legacy driver only** — With [drivers lacking the I2C parameter](https://github.com/aussierobots/ublox_dgnss/issues/81)
+such as `ublox_dgnss` 0.7.5, omit the unsupported launch parameter and use
+the standalone tool. The
 [preparation tool](https://github.com/slgrobotics/articubot_one/blob/lyrical/scripts/u-blox/dragger_f9p_prepare.py)
 sets only `CFG_I2COUTPROT_NMEA` (`0x10720002`) to zero on both F9Ps.
 USB serial strings and other receiver settings stay unchanged.
@@ -218,7 +223,7 @@ python3 src/articubot_one/scripts/u-blox/dragger_f9p_prepare.py --verify
 Expect `PASS` with RAM and FLASH both zero on each board. BBR may be zero
 or return `NAK` after power loss. Verification is read-only.
 
-**After a factory reset**, repeat `--apply`, power-cycle and run `--verify`.
+**After a factory reset with the legacy driver**, repeat `--apply`, power-cycle and run `--verify`.
 Dragger’s `dragger_f9p_reset.py` preserves USB serials but deletes this
 override. Complete any factory-default checks before reapplying it.
 Ordinary restarts require no preparation.
@@ -249,7 +254,7 @@ runs the preparation tool or checks the saved I2C setting. The serial
 aliases may disappear while the drivers claim USB. They are unnecessary
 for ROS startup. 
 
-ROS disables NMEA on UART1, UART2 and USB in RAM. I2C uses the [saved setting](#save-the-i2c-nmea-setting).
+ROS disables NMEA output on UART1, UART2, USB and I2C in RAM at startup.
 
 Dragger uses all four major constellations and suppresses NMEA output on both receivers.
 The launch leaves the programmed serials in place.
@@ -521,8 +526,8 @@ secondary antenna a clear view of the sky.
 From Dragger’s workspace, preview the changes and run a 60-second baseline.
 Use the reset verification below only when testing from factory defaults.
 It will flag the saved I2C override as a difference. For a prepared receiver,
-use `dragger_f9p_prepare.py --verify` instead. After factory-default tests,
-[reapply the I2C setting](#save-the-i2c-nmea-setting) before ROS bringup.
+use `dragger_f9p_prepare.py --verify` instead. Only legacy drivers require
+[reapplying the I2C setting](#save-the-i2c-nmea-setting) after a reset.
 
 ```bash
 cd ~/robot_ws
