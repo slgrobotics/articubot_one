@@ -82,24 +82,27 @@ def generate_launch_description():
 
         'DEVICE_FAMILY': 'F9P',
 
-        # Set dual band GPS, and GLONASS, plus SBAS and QZSS
-        # (matching dragger_moving_base.py --gnss px4 on both F9Ps).
-        'CFG_SIGNAL_GPS_ENA': True,
-        'CFG_SIGNAL_GPS_L1CA_ENA': True,
-        'CFG_SIGNAL_GPS_L2C_ENA': True,
-        'CFG_SIGNAL_GLO_ENA': True,
-        'CFG_SIGNAL_GLO_L1_ENA': True,
-        'CFG_SIGNAL_GLO_L2_ENA': True,
-        'CFG_SIGNAL_SBAS_ENA': True,
-        'CFG_SIGNAL_SBAS_L1CA_ENA': True,
-        'CFG_SIGNAL_QZSS_ENA': True,
-        'CFG_SIGNAL_QZSS_L1CA_ENA': True,
-        'CFG_SIGNAL_QZSS_L1S_ENA': True,
-        'CFG_SIGNAL_QZSS_L2C_ENA': True,
-        'CFG_SIGNAL_GAL_ENA': False,
-        'CFG_SIGNAL_GAL_E5B_ENA': False,
-        'CFG_SIGNAL_BDS_ENA': False,
-        'CFG_SIGNAL_BDS_B2_ENA': False,
+        # # Set dual band GPS, and GLONASS, plus SBAS and QZSS - uncomment to override the factory defaults.
+        # # (matching dragger_moving_base.py --gnss px4 on both F9Ps).
+        # 'CFG_SIGNAL_GPS_ENA': True,
+        # 'CFG_SIGNAL_GPS_L1CA_ENA': True,
+        # 'CFG_SIGNAL_GPS_L2C_ENA': True,
+        # 'CFG_SIGNAL_GLO_ENA': True,
+        # 'CFG_SIGNAL_GLO_L1_ENA': True,
+        # 'CFG_SIGNAL_GLO_L2_ENA': True,
+        # 'CFG_SIGNAL_SBAS_ENA': True,
+        # 'CFG_SIGNAL_SBAS_L1CA_ENA': True,
+        # 'CFG_SIGNAL_QZSS_ENA': True,
+        # 'CFG_SIGNAL_QZSS_L1CA_ENA': True,
+        # 'CFG_SIGNAL_QZSS_L1S_ENA': True,
+        # 'CFG_SIGNAL_QZSS_L2C_ENA': True,
+        # 'CFG_SIGNAL_GAL_ENA': False,
+        # 'CFG_SIGNAL_GAL_E5B_ENA': False,
+        # 'CFG_SIGNAL_BDS_ENA': False,
+        # 'CFG_SIGNAL_BDS_B2_ENA': False,
+
+        # Leave both F9Ps on the factory (GPS, GLONASS, Galileo, BeiDou, SBAS and QZSS) profile.
+        # (comment out the CFG_SIGNAL_* lines above to avoid overriding the factory defaults).
 
         # Automotive navigation at 5 Hz.
         'CFG_NAVSPG_DYNMODEL': 4,

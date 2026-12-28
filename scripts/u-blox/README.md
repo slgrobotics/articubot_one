@@ -241,11 +241,11 @@ Use a driver that supports `CFG_I2COUTPROT_NMEA`.
 
 **Both F9Ps must start at factory defaults except for their saved USB serial strings.**
 The launch sets only the required overrides and a few explicit protocol and rate
-settings in RAM. Both receivers use the explicit `--gnss px4` signal profile from
-`dragger_moving_base.py`. The launch relies on the HPG 1.51 defaults for
+settings in RAM. The launch omits all `CFG_SIGNAL_*` parameters so both receivers
+keep their factory constellation and signal selections. The launch relies on the HPG 1.51 defaults for
 3D-only fixes, GPS time alignment, automatic UTC standard selection and RTK fixed mode.
 
-When switching from the previous launch or another RAM configuration, stop ROS
+When switching from the reduced PX4 profile or another RAM configuration, stop ROS
 and power-cycle both receivers. Restarting the driver alone can leave old settings
 in RAM. If you suspect saved overrides, check both receivers before starting ROS.
 Recover missing serial ports first, then run this read-only check from `~/robot_ws`.
@@ -288,16 +288,15 @@ The launch leaves the programmed serials in place.
 |---|---|---|
 | USB selector | `d84cb288de` | `bc405281dc` |
 | Navigation | Automotive, 200 ms, 5 Hz | Same |
-| Signals | GPS L1 C/A + L2C, GLONASS L1 + L2, SBAS L1, QZSS L1 C/A + L1S + L2C | Same |
+| Signals | Factory GPS, GLONASS, Galileo, BeiDou, SBAS and QZSS (L1 C/A + L2C) | Same |
 | NMEA output | Disabled on UART1, UART2, USB and I2C | Same |
 | Fixed station or survey-in mode | Disabled | Disabled |
 | UART2 RTCM3 input | From secondary | From radio |
 | UART2 RTCM3 output | Disabled | MSM4 1074, 1084, 1094, 1124 plus 1230 and 4072.0 |
 | USB diagnostics | NAV-PVT, RXM-RTCM, MON-COMMS, NAV-SIG | Same |
 
-Expect GPS 1074 and GLONASS 1084 observations. The launch retains the output
-rates for 1094 and 1124, but Galileo and BeiDou tracking is disabled on both
-receivers. Do not count absent 1094 or 1124 messages as lost corrections.
+For tracked constellations, expect GPS 1074, GLONASS 1084, Galileo 1094
+and BeiDou 1124 observations on the moving-base link.
 Message 4072.0 supplies the moving reference position each epoch. The
 [ZED-F9P integration manual](https://content.u-blox.com/sites/default/files/ZED-F9P_IntegrationManual_UBX-18010802.pdf)
 describes the moving-base protocol and communication port IDs.
