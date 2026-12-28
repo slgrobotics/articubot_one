@@ -104,8 +104,10 @@ def generate_launch_description():
         # Leave both F9Ps on the factory (GPS, GLONASS, Galileo, BeiDou, SBAS and QZSS) profile.
         # (comment out the CFG_SIGNAL_* lines above to avoid overriding the factory defaults).
 
-        # Automotive navigation at 5 Hz.
-        'CFG_NAVSPG_DYNMODEL': 4,
+        # Navigation mode:
+        'CFG_NAVSPG_DYNMODEL': 3,   # 4 = Automotive, 3 = Pedestrian, 2 = Stationary, 0 = Portable (factory default)
+
+        # Frequency at 5 Hz:
         'CFG_RATE_MEAS': 200,
         'CFG_RATE_NAV': 1,
 
