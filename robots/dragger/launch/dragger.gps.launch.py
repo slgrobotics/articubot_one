@@ -15,8 +15,9 @@ Enable exactly one gps_nodes assignment near the end of this file and rebuild
 articubot_one after switching modes. Both modes publish NavSatFix on /gps/fix
 under the optional robot namespace.
 
-Requires an F9P driver with CFG_I2COUTPROT_NMEA support. Only the USB
-serial strings need to be saved on the receivers.
+Requires an F9P driver with CFG_I2COUTPROT_NMEA support. Both receivers must
+start with factory defaults except for their saved USB serial strings.
+Power-cycle both after using a different RAM configuration.
 
 UBX (default) selects two ZED-F9Ps by USB serial and requests 5 Hz updates.
 The rear moving base receives radio corrections and sends its own RTCM stream
@@ -65,65 +66,62 @@ def generate_launch_description():
         remappings=[("fix", "gps/fix")]
     )
 
-    # RTK GPS nodes -
-    # Both F9Ps use the signal selection from the successful 5 Hz TX2 test.
+    # Keep the factory 3D-only fix mode and GPS time reference.
     gps_namespace = PathJoinSubstitution(['/', namespace, 'gps'])
     main_namespace = PathJoinSubstitution([gps_namespace, 'main'])
     secondary_namespace = PathJoinSubstitution([gps_namespace, 'secondary'])
     f9p_common = {
         'use_sim_time': use_sim_time,
+
+        # ** Important: **
+        # Both F9Ps must start at factory defaults except for their saved USB serial strings.
+        # The launch sets only the required overrides and a few explicit protocol and rate
+        # settings in RAM.
+        # You must program Device Serial Strings into the F9Ps for this to work.
+        # See https://github.com/slgrobotics/articubot_one/blob/lyrical/scripts/u-blox/README.md
+
         'DEVICE_FAMILY': 'F9P',
-        'CFG_TMODE_MODE': 0,  # Neither antenna is a fixed reference station.
-        'CFG_NAVSPG_DYNMODEL': 4,  # Automotive
-        'CFG_NAVSPG_FIXMODE': 3,  # Automatic 2D/3D
-        'CFG_NAVSPG_UTCSTANDARD': 3,  # USNO
-        'CFG_NAVHPG_DGNSSMODE': 3,  # Allow RTK fixed solutions
-        'CFG_ODO_USE_ODO': False,
-        'CFG_ODO_USE_COG': False,
-        'CFG_ODO_OUTLPVEL': False,
-        'CFG_ODO_OUTLPCOG': False,
-        'CFG_SEC_JAMDET_SENSITIVITY_HI': True,
-        'CFG_RATE_MEAS': 200,  # 5 Hz on both receivers
-        'CFG_RATE_NAV': 1,
-        'CFG_RATE_TIMEREF': 0,
-        # Dual-band GPS, Galileo, BeiDou and GLONASS, plus SBAS and QZSS.
+
+        # Set dual band GPS, and GLONASS, plus SBAS and QZSS
+        # (matching dragger_moving_base.py --gnss px4 on both F9Ps).
         'CFG_SIGNAL_GPS_ENA': True,
         'CFG_SIGNAL_GPS_L1CA_ENA': True,
         'CFG_SIGNAL_GPS_L2C_ENA': True,
-        'CFG_SIGNAL_QZSS_ENA': True,
-        'CFG_SIGNAL_QZSS_L1CA_ENA': True,
-        'CFG_SIGNAL_QZSS_L1S_ENA': False,  # F9P factory signal profile
-        'CFG_SIGNAL_QZSS_L2C_ENA': True,
-        'CFG_SIGNAL_SBAS_ENA': True,
-        'CFG_SIGNAL_SBAS_L1CA_ENA': True,
         'CFG_SIGNAL_GLO_ENA': True,
         'CFG_SIGNAL_GLO_L1_ENA': True,
         'CFG_SIGNAL_GLO_L2_ENA': True,
-        'CFG_SIGNAL_GAL_ENA': True,
-        'CFG_SIGNAL_GAL_E1_ENA': True,
-        'CFG_SIGNAL_GAL_E5B_ENA': True,
-        'CFG_SIGNAL_BDS_ENA': True,
-        'CFG_SIGNAL_BDS_B1_ENA': True,
-        'CFG_SIGNAL_BDS_B2_ENA': True,
-        # Both correction streams reach the receivers over UART2.
-        # Disable ROS topic injection while keeping the hardware input active.
+        'CFG_SIGNAL_SBAS_ENA': True,
+        'CFG_SIGNAL_SBAS_L1CA_ENA': True,
+        'CFG_SIGNAL_QZSS_ENA': True,
+        'CFG_SIGNAL_QZSS_L1CA_ENA': True,
+        'CFG_SIGNAL_QZSS_L1S_ENA': True,
+        'CFG_SIGNAL_QZSS_L2C_ENA': True,
+        'CFG_SIGNAL_GAL_ENA': False,
+        'CFG_SIGNAL_GAL_E5B_ENA': False,
+        'CFG_SIGNAL_BDS_ENA': False,
+        'CFG_SIGNAL_BDS_B2_ENA': False,
+
+        # Automotive navigation at 5 Hz.
+        'CFG_NAVSPG_DYNMODEL': 4,
+        'CFG_RATE_MEAS': 200,
+        'CFG_RATE_NAV': 1,
+
+        # Receive corrections over UART2. Disable ROS topic injection.
         'RTCM_INPUT_ENABLED': False,
         'CFG_UART2_BAUDRATE': 57600,
         'CFG_UART2INPROT_RTCM3X': True,
-        'CFG_UART2INPROT_NMEA': False,
         'CFG_UART2INPROT_UBX': False,
+
+        # Disable NMEA output on every port for reliable 5 Hz RTCM 4072.0.
         'CFG_I2COUTPROT_NMEA': False,
         'CFG_UART1OUTPROT_NMEA': False,
         'CFG_UART2OUTPROT_NMEA': False,
-        'CFG_UART2OUTPROT_UBX': False,
-        'CFG_USBINPROT_UBX': True,
-        'CFG_USBINPROT_RTCM3X': True,
-        'CFG_USBINPROT_NMEA': False,
         'CFG_USBOUTPROT_NMEA': False,
-        'CFG_USBOUTPROT_UBX': True,
+
+        # USB navigation and diagnostics. MON-COMMS was observed every 5 s.
         'CFG_MSGOUT_UBX_NAV_PVT_USB': 1,
         'CFG_MSGOUT_UBX_RXM_RTCM_USB': 1,
-        'CFG_MSGOUT_UBX_MON_COMMS_USB': 5,  # Diagnostics at 1 Hz
+        'CFG_MSGOUT_UBX_MON_COMMS_USB': 5,
         'CFG_MSGOUT_UBX_NAV_SIG_USB': 5,
     }
 

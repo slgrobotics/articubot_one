@@ -237,7 +237,26 @@ Ordinary restarts require no preparation.
 
 The [Dragger GPS launch](https://github.com/slgrobotics/articubot_one/blob/lyrical/robots/dragger/launch/dragger.gps.launch.py)
 starts two independent `ublox_dgnss_node` processes and one `ublox_nav_sat_fix_hp_node` converter.
-We tested device selection with ROS 2 Lyrical and `ublox_dgnss` 0.7.5.
+Use a driver that supports `CFG_I2COUTPROT_NMEA`.
+
+**Both F9Ps must start at factory defaults except for their saved USB serial strings.**
+The launch sets only the required overrides and a few explicit protocol and rate
+settings in RAM. Both receivers use the explicit `--gnss px4` signal profile from
+`dragger_moving_base.py`. The launch relies on the HPG 1.51 defaults for
+3D-only fixes, GPS time alignment, automatic UTC standard selection and RTK fixed mode.
+
+When switching from the previous launch or another RAM configuration, stop ROS
+and power-cycle both receivers. Restarting the driver alone can leave old settings
+in RAM. If you suspect saved overrides, check both receivers before starting ROS.
+Recover missing serial ports first, then run this read-only check from `~/robot_ws`.
+
+```bash
+python3 src/articubot_one/scripts/u-blox/dragger_f9p_reset.py both --verify
+```
+
+Expect two `PASS` results. Power cycling retains FLASH overrides. If needed,
+preview the reset with `both` alone before using `both --apply` to remove
+non-serial overrides. Verify again after the receivers restart.
 
 ```bash
 cd ~/robot_ws
@@ -261,7 +280,6 @@ for ROS startup.
 
 ROS disables NMEA output on UART1, UART2, USB and I2C in RAM at startup.
 
-Dragger uses all four major constellations and suppresses NMEA output on both receivers.
 The launch leaves the programmed serials in place.
 
 > The `d84cb288de` and `bc405281dc` represent Dragger's F9P chip numbers - yours will be different. 
@@ -270,14 +288,16 @@ The launch leaves the programmed serials in place.
 |---|---|---|
 | USB selector | `d84cb288de` | `bc405281dc` |
 | Navigation | Automotive, 200 ms, 5 Hz | Same |
-| Signals | GPS, GLONASS, Galileo, BeiDou, SBAS and QZSS (L1 C/A and L2C) | Same |
+| Signals | GPS L1 C/A + L2C, GLONASS L1 + L2, SBAS L1, QZSS L1 C/A + L1S + L2C | Same |
 | NMEA output | Disabled on UART1, UART2, USB and I2C | Same |
 | Fixed station or survey-in mode | Disabled | Disabled |
 | UART2 RTCM3 input | From secondary | From radio |
 | UART2 RTCM3 output | Disabled | MSM4 1074, 1084, 1094, 1124 plus 1230 and 4072.0 |
 | USB diagnostics | NAV-PVT, RXM-RTCM, MON-COMMS, NAV-SIG | Same |
 
-Expect MSM4 observations for tracked constellations.
+Expect GPS 1074 and GLONASS 1084 observations. The launch retains the output
+rates for 1094 and 1124, but Galileo and BeiDou tracking is disabled on both
+receivers. Do not count absent 1094 or 1124 messages as lost corrections.
 Message 4072.0 supplies the moving reference position each epoch. The
 [ZED-F9P integration manual](https://content.u-blox.com/sites/default/files/ZED-F9P_IntegrationManual_UBX-18010802.pdf)
 describes the moving-base protocol and communication port IDs.
@@ -300,8 +320,8 @@ timeout 8 ros2 topic echo /gps/main/ubx_nav_rel_pos_ned --once
 timeout 8 ros2 topic echo /gps/fix --once
 ```
 
-A listed topic can have no messages. Compare two MON-COMMS samples several
-seconds apart. Use the complete port ID **513 (0x0201)** for physical
+A listed topic can have no messages. With `CFG_MSGOUT_UBX_MON_COMMS_USB=5`, Dragger
+reported MON-COMMS every five seconds (0.2 Hz). Compare consecutive reports. Use the complete port ID **513 (0x0201)** for physical
 UART2. IDs 0x0200 and 0x0101 are reserved. We initially mistook their
 large mirrored byte counts for external traffic.
 
