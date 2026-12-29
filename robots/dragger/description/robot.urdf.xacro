@@ -34,13 +34,14 @@
     <xacro:property name="sonars_offset_z" value="0.05"/>
     <xacro:include filename="../../../description/sonars.xacro" />
 
-    <!-- The main antenna top is 0.75 m above the floor, 0.01 m above gps_link. Rear is at axle height. -->
-    <xacro:property name="gps_offset_x" value="${wheel_offset_x}"/>
+    <!-- Centerline antennas measured from the front axle. Floor heights refer to
+         the top surfaces, 10 mm above the link centers in gps.xacro. -->
+    <xacro:property name="gps_offset_x" value="${wheel_offset_x + 0.25}"/>
     <xacro:property name="gps_offset_y" value="0.0"/>
-    <xacro:property name="gps_offset_z" value="${0.75 - 0.01 - wheel_radius + wheel_offset_z}"/>
-    <xacro:property name="gps_sec_offset_x" value="${wheel_offset_x - 0.53}"/>
+    <xacro:property name="gps_offset_z" value="${0.39 - 0.01 - wheel_radius + wheel_offset_z}"/>
+    <xacro:property name="gps_sec_offset_x" value="${wheel_offset_x - 0.50}"/>
     <xacro:property name="gps_sec_offset_y" value="0.0"/>
-    <xacro:property name="gps_sec_offset_z" value="${wheel_offset_z}"/>
+    <xacro:property name="gps_sec_offset_z" value="${0.32 - 0.01 - wheel_radius + wheel_offset_z}"/>
     <xacro:include filename="../../../description/gps.xacro" />
 
     <xacro:property name="camera_offset_x" value="${wheel_offset_x + 0.14}"/>
