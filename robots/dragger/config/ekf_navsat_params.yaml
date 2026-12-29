@@ -114,7 +114,8 @@
 #    process_noise_covariance: [1e-3, 1e-3, 1e-3, 0.3, 0.3,   0.01, 1e-3, 1e-3, 1e-3, 0.3,   0.3,    0.3, 1e-3, 1e-3, 1e-3]
 
     # Increase X/Y process noise to allow faster GPS corrections.
-    process_noise_covariance: [0.02, 0.02, 1e-3,
+    # Use decimal floats so the launch YAML rewrite preserves numeric array types.
+    process_noise_covariance: [0.02, 0.02, 0.001,
                                0.1,  0.1,  0.01,
                                0.5,  0.5,  0.1,
                                0.1,  0.1,  0.1,
@@ -125,8 +126,8 @@
 #    initial_estimate_covariance: [1e-9, 1e-9, 1e-9, 1.0,  1.0,  1e-9, 1e-9, 1e-9, 1e-9, 1.0,   1.0,    1.0, 1e-9, 1e-9, 1e-9]
 
     # tuned initial covariance
-    initial_estimate_covariance: [1e-3, 1e-3, 1e-3,
-                                  1.0,  1.0,  1e-3,
+    initial_estimate_covariance: [0.001, 0.001, 0.001,
+                                  1.0,  1.0,  0.001,
                                   1.0,  1.0,  1.0,
                                   1.0,  1.0,  1.0,
                                   1.0,  1.0,  1.0]
