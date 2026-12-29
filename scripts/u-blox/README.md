@@ -17,6 +17,7 @@ Back to [Main Project Home](https://github.com/slgrobotics/articubot_one/wiki)
   - [Check startup and fallback](#check-startup-and-fallback)
   - [Straight driving comparison](#straight-driving-comparison)
 - [Monitor RTK and heading at 5 Hz](#monitor-rtk-and-heading-at-5-hz)
+- [Compare GPS reception across CPU frequencies](#compare-gps-reception-across-cpu-frequencies)
 - [Test moving-base output without ROS](#test-moving-base-output-without-ros)
 - [What we observed on Dragger](#what-we-observed-on-dragger)
 - [Test the telemetry radio baud rate](#test-the-telemetry-radio-baud-rate)
@@ -522,6 +523,53 @@ The main receiver reported using 8,995 of 9,000 expected 4072.0 messages
 (99.94%). Neither receiver reported CRC errors. Main navigation gaps
 occurred even in intervals with all 1,500 reference messages. Check
 heading quality independently of correction delivery.
+
+## Compare GPS reception across CPU frequencies
+
+Use `dragger_cpu_rf_sweep.py` on Dragger to see whether changes in reception
+repeat when the CPU frequencies run in a different order. Keep the robot
+stationary and leave the antennas, cables and powered devices unchanged
+between runs. Stop both GPS drivers first. The script needs root access to
+CPU policy 0 and uses `vcgencmd` for Pi telemetry.
+
+```bash
+cd ~/robot_ws
+TOOLS=src/articubot_one/scripts/u-blox
+sudo "$TOOLS/dragger_usb_rebind.sh"
+sudo python3 -u "$TOOLS/dragger_cpu_rf_sweep.py" --check
+sudo python3 -u "$TOOLS/dragger_cpu_rf_sweep.py" --shuffle
+```
+
+The default order runs from 1500 to 2400 MHz in 100 MHz steps. Choose
+`--reverse` for descending order or `--shuffle` for a random permutation.
+The script prints the order before starting. Either option works with
+`--check`, which briefly changes the CPU limits and samples Pi telemetry
+at each step without opening the receivers.
+
+A full sweep takes about 21 minutes. After three seconds at each target,
+`dragger_mon_rf.py` polls RF and jamming status for about a minute, then
+navigation and satellite signals for another minute. The sweep samples
+the Pi about once a second throughout both stages. It attempts to restore
+and verify the starting CPU limits on completion, error or Ctrl+C.
+The governor stays unchanged. Check the final restoration message.
+
+Each full run creates a `cpu-rf-*` directory in the current directory.
+
+- `comparison.txt` lists RF results for both receivers in test order.
+  The CPU range comes from Linux. The second table shows sample count,
+  minimum/median/maximum measured ARM and core clocks in MHz, CPU
+  temperature in °C and distinct raw `get_throttled` masks.
+- `1500.log`, etc. contain the original receiver reports.
+- `1500.csv`, etc. record UTC timestamps, Linux CPU frequency, ARM and core
+  clocks, temperature and the throttling mask for each sample. Compare
+  masks against the initial reading printed at startup. A nonzero mask
+  can include historical flags. Check the CSV for when values changed.
+
+Compare the same receiver at the same frequency across runs. In two
+ascending tests the front antenna on SEC showed an L1 CW peak near
+1600–1700 MHz and a lower value at 2400 MHz. Both tests ran the highest
+frequencies last. Changing the order helps separate clock effects from
+changes over time. Only the CPU limits are controlled.
 
 ## Test moving-base output without ROS
 

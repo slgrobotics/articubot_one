@@ -9,12 +9,18 @@ From ~/robot_ws on Dragger, allow about 21 minutes for the sweep.
 
     sudo python3 -u src/articubot_one/scripts/u-blox/dragger_cpu_rf_sweep.py
 
-Add --check to exercise the CPU limits without accessing either GPS.
+Use --shuffle or --reverse to change the ascending order. Requires vcgencmd.
+Add --check to exercise the CPU limits and telemetry without accessing either GPS.
 Expect two rows per frequency and a verified restoration of the original CPU
 limits. The governor stays unchanged. Each run saves raw logs and a comparison
 in a new cpu-rf-* directory. Ctrl-C stops the test and restores the limits.
 """
 import argparse
+import csv
+from datetime import datetime, timezone
+import random
+from statistics import median
+from typing import NamedTuple
 import os
 from pathlib import Path
 import re
@@ -56,18 +62,62 @@ def set_limits(low, high):
                            f'current={read("cur_freq")} kHz')
 
 
+class Sample(NamedTuple):
+    policy_mhz: float
+    arm_mhz: float
+    core_mhz: float
+    temp_c: float
+    throttled: str
+
+
+def firmware(*command):
+    try:
+        result = subprocess.run(['vcgencmd', *command], capture_output=True,
+                                text=True, timeout=2, check=True)
+    except subprocess.SubprocessError as error:
+        raise RuntimeError(f'vcgencmd {command} failed: {error}') from error
+    key, sep, value = result.stdout.strip().partition('=')
+    if not sep:
+        raise ValueError(f'Unexpected vcgencmd response: {key}')
+    return value
+
+
+def sample():
+    return Sample(int(read('cur_freq')) / 1000,
+                  int(firmware('measure_clock', 'arm')) / 1e6,
+                  int(firmware('measure_clock', 'core')) / 1e6,
+                  float(firmware('measure_temp').split("'")[0]),
+                  hex(int(firmware('get_throttled'), 0)))
+
+
+def clock_row(mhz, samples):
+    def triple(values):
+        return f'{min(values):.1f}/{median(values):.1f}/{max(values):.1f}'
+
+    masks = ','.join(dict.fromkeys(row.throttled for row in samples))
+    return (f'{mhz:4} {len(samples):4} {triple([r.arm_mhz for r in samples]):>22} '
+            f'{triple([r.core_mhz for r in samples]):>22} '
+            f'{triple([r.temp_c for r in samples]):>16}  {masks}')
+
+
 def measure(log):
     observed = []
-    with log.open('w') as output:
+    with log.open('w') as output, log.with_suffix('.csv').open('w', newline='') as data:
+        writer = csv.writer(data)
+        writer.writerow(['utc', *Sample._fields])
         child = subprocess.Popen([sys.executable, '-u', str(MONITOR)],
                                  stdout=output, stderr=subprocess.STDOUT)
         try:
             deadline = time.monotonic() + 240
             while child.poll() is None:
-                observed.append(int(read('cur_freq')) / 1000)
+                start = time.monotonic()
+                stamp = datetime.now(timezone.utc).isoformat()
+                observed.append(sample())
+                writer.writerow([stamp, *observed[-1]])
+                data.flush()
                 if time.monotonic() > deadline:
                     raise TimeoutError(f'Monitor timed out. See {log}')
-                time.sleep(1)
+                time.sleep(max(0, start + 1 - time.monotonic()))
             if child.returncode or not observed:
                 raise RuntimeError(f'Monitor exited with {child.returncode}. See {log}')
         finally:
@@ -78,7 +128,7 @@ def measure(log):
                 except subprocess.TimeoutExpired:
                     child.kill()
                     child.wait()
-    return f'{min(observed):g}-{max(observed):g}'
+    return observed
 
 
 def summary(report, device):
@@ -111,40 +161,55 @@ def interrupt(signum, frame):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--check', action='store_true', help='test CPU limits only')
+    parser.add_argument('--check', action='store_true', help='test CPU limits and Pi telemetry without GPS')
+    order = parser.add_mutually_exclusive_group()
+    order.add_argument('--reverse', action='store_true', help='run from 2400 down to 1500 MHz')
+    order.add_argument('--shuffle', action='store_true', help='randomize the ten frequencies')
     args = parser.parse_args()
-    print(f'check={args.check}')
+    rates = list(RATES)
+    if args.reverse:
+        rates.reverse()
+    if args.shuffle:
+        random.shuffle(rates)
+    print(f'check={args.check} reverse={args.reverse} shuffle={args.shuffle}')
     original = limits()
     governor = read('governor')
     available = set(map(int, read('available_frequencies').split()))
     print(f'policy={POLICY} governor={governor} original_kHz={original}')
-    print(f'monitor={MONITOR} rates_MHz={[v // 1000 for v in RATES]} settle=3s poll=1s')
+    print(f'monitor={MONITOR} rates_MHz={[v // 1000 for v in rates]} settle={0.25 if args.check else 3}s poll=1s')
     if not set(RATES) <= available:
         raise RuntimeError(f'Missing frequencies (kHz) {sorted(set(RATES) - available)}')
     if os.geteuid():
         raise RuntimeError('Run with sudo')
     if not args.check and (not MONITOR.is_file() or not all(Path(d).exists() for d in DEVICES)):
         raise RuntimeError('Run with sudo and check monitor and both ttyGPS device paths')
+    print('Initial Pi telemetry', sample(), flush=True)
     folder = None
     if not args.check:
         folder = Path(tempfile.mkdtemp(prefix='cpu-rf-', dir=Path.cwd()))
         print(f'Logs in {folder}', flush=True)
     table = ['Medians. C/N0 in dB-Hz, hAcc in m, RF pairs L1/L2, Jam = warning or critical / assessed',
              ' MHz   CPU MHz range  F9P    C/N0   hAcc        Noise         AGC%           CW      Jam']
+    clocks = ['Pi telemetry min/median/max, unique get_throttled masks in first-seen order',
+              ' MHz    N                ARM MHz               Core MHz           Temp C  Masks']
     for sig in SIGNALS:
         signal.signal(sig, interrupt)
     try:
-        for i, rate in enumerate(RATES, 1):
+        for i, rate in enumerate(rates, 1):
             mhz = rate // 1000
             print(f'[{i}/10] {mhz} MHz', flush=True)
             set_limits(rate, rate)
             if args.check:
                 time.sleep(0.25)
-                print(f'limits={limits()} current={read("cur_freq")} kHz')
+                print(f'limits={limits()} {sample()}')
                 continue
             time.sleep(3)
             log = folder / f'{mhz}.log'
-            actual = measure(log)
+            samples = measure(log)
+            clocks.append(clock_row(mhz, samples))
+            print(clocks[1], clocks[-1], sep='\n', flush=True)
+            policy = [r.policy_mhz for r in samples]
+            actual = f'{min(policy):g}-{max(policy):g}'
             if limits() != (rate, rate):
                 raise RuntimeError('CPU limits changed during measurement')
             report = log.read_text()
@@ -178,6 +243,7 @@ def main():
             raise
         finally:
             if folder is not None:
+                table.extend(["", *clocks])
                 print(*table, sep='\n')
                 (folder / 'comparison.txt').write_text('\n'.join(table) + '\n')
 
