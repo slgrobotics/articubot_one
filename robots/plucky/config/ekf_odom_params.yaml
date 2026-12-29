@@ -220,7 +220,7 @@ ekf_filter_node_odom:
 # unspecified.
 #    process_noise_covariance: [1e-3, 1e-3, 1e-3, 0.3, 0.3, 0.01, 0.5, 0.5, 0.1, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3]
 
-    process_noise_covariance:  [1e-3, 1e-3, 1e-3, 0.3, 0.3, 0.05, 1.0, 1.0, 0.1, 0.3, 0.3, 0.5, 0.3, 0.3, 0.3]
+    process_noise_covariance:  [0.001, 0.001, 0.001, 0.3, 0.3, 0.05, 1.0, 1.0, 0.1, 0.3, 0.3, 0.5, 0.3, 0.3, 0.3]
     # Changes:
     #     yaw PN: 0.01 → 0.05 (trust IMU more)
     #     vx/vy PN: 0.5 → 1.0 (trust wheel velocity more)
