@@ -9,6 +9,7 @@ From ~/robot_ws on Dragger, allow about 21 minutes for the sweep.
 
     sudo python3 -u src/articubot_one/scripts/u-blox/dragger_cpu_rf_sweep.py
 
+Add --check to exercise the CPU limits without accessing either GPS.
 Expect two rows per frequency and a verified restoration of the original CPU
 limits. The governor stays unchanged. Each run saves raw logs and a comparison
 in a new cpu-rf-* directory. Ctrl-C stops the test and restores the limits.
@@ -39,15 +40,20 @@ def limits():
 
 
 def set_limits(low, high):
-    # Never request a minimum above the current maximum, or vice versa.
+    # Effective limits can lag a write. Always submit both requests, even
+    # during recovery when a previous request may still be pending.
     changes = [('min_freq', low), ('max_freq', high)]
     if low > limits()[1]:
         changes.reverse()
     for name, value in changes:
-        if int(read(name)) != value:
-            (POLICY / ('scaling_' + name)).write_text(f'{value}\n')
-    if limits() != (low, high):
-        raise RuntimeError(f'CPU limits {limits()} differ from requested {(low, high)}')
+        (POLICY / ('scaling_' + name)).write_text(f'{value}\n')
+        deadline = time.monotonic() + 3
+        while int(read(name)) != value and time.monotonic() < deadline:
+            time.sleep(0.05)
+    actual = limits()
+    if actual != (low, high):
+        raise RuntimeError(f'CPU limits requested={(low, high)} observed={actual} kHz '
+                           f'current={read("cur_freq")} kHz')
 
 
 def measure(log):
@@ -96,7 +102,7 @@ def summary(report, device):
     cno = metric('All nonzero satellite C/N0 min/median/max (dB-Hz):')
     hacc = metric('hacc min/median/max:')
     warnings = '/'.join(jam.groups()) if int(jam[2]) else 'N/A'
-    return f'{device.split('_')[-1]:<5} {cno:>5} {hacc:>6} {noise:>12} {agc:>12} {cw:>12} {warnings:>8}'
+    return f'{device.split("_")[-1]:<5} {cno:>5} {hacc:>6} {noise:>12} {agc:>12} {cw:>12} {warnings:>8}'
 
 
 def interrupt(signum, frame):
@@ -104,7 +110,10 @@ def interrupt(signum, frame):
 
 
 def main():
-    argparse.ArgumentParser(description=__doc__).parse_args()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--check', action='store_true', help='test CPU limits only')
+    args = parser.parse_args()
+    print(f'check={args.check}')
     original = limits()
     governor = read('governor')
     available = set(map(int, read('available_frequencies').split()))
@@ -112,10 +121,14 @@ def main():
     print(f'monitor={MONITOR} rates_MHz={[v // 1000 for v in RATES]} settle=3s poll=1s')
     if not set(RATES) <= available:
         raise RuntimeError(f'Missing frequencies (kHz) {sorted(set(RATES) - available)}')
-    if os.geteuid() or not MONITOR.is_file() or not all(Path(d).exists() for d in DEVICES):
+    if os.geteuid():
+        raise RuntimeError('Run with sudo')
+    if not args.check and (not MONITOR.is_file() or not all(Path(d).exists() for d in DEVICES)):
         raise RuntimeError('Run with sudo and check monitor and both ttyGPS device paths')
-    folder = Path(tempfile.mkdtemp(prefix='cpu-rf-', dir=Path.cwd()))
-    print(f'Logs in {folder}', flush=True)
+    folder = None
+    if not args.check:
+        folder = Path(tempfile.mkdtemp(prefix='cpu-rf-', dir=Path.cwd()))
+        print(f'Logs in {folder}', flush=True)
     table = ['Medians. C/N0 in dB-Hz, hAcc in m, RF pairs L1/L2, Jam = warning or critical / assessed',
              ' MHz   CPU MHz range  F9P    C/N0   hAcc        Noise         AGC%           CW      Jam']
     for sig in SIGNALS:
@@ -123,10 +136,14 @@ def main():
     try:
         for i, rate in enumerate(RATES, 1):
             mhz = rate // 1000
-            log = folder / f'{mhz}.log'
-            print(f'[{i}/10] {mhz} MHz -> {log.name}', flush=True)
+            print(f'[{i}/10] {mhz} MHz', flush=True)
             set_limits(rate, rate)
+            if args.check:
+                time.sleep(0.25)
+                print(f'limits={limits()} current={read("cur_freq")} kHz')
+                continue
             time.sleep(3)
+            log = folder / f'{mhz}.log'
             actual = measure(log)
             if limits() != (rate, rate):
                 raise RuntimeError('CPU limits changed during measurement')
@@ -137,11 +154,22 @@ def main():
                 raise RuntimeError(f'Cannot parse {log}') from error
             table.extend(rows)
             print(*rows, sep='\n', flush=True)
+    except (OSError, RuntimeError, ValueError) as error:
+        print(f'Sweep failed at {mhz} MHz: {error}', file=sys.stderr)
+        raise
     finally:
         for sig in SIGNALS:
             signal.signal(sig, signal.SIG_IGN)
         try:
-            set_limits(*original)
+            for attempt in range(3):
+                try:
+                    set_limits(*original)
+                    break
+                except (RuntimeError, OSError) as error:
+                    print(f'Restore attempt {attempt + 1}: {error}', file=sys.stderr)
+                    if attempt == 2:
+                        raise
+                    time.sleep(1)
             if read('governor') != governor:
                 raise RuntimeError('Governor changed externally during sweep')
             print(f'CPU restored and verified: {original} kHz, {governor}')
@@ -149,8 +177,9 @@ def main():
             print(f'WARNING: check CPU settings! Original {original} kHz, {governor}', file=sys.stderr)
             raise
         finally:
-            print(*table, sep='\n')
-            (folder / 'comparison.txt').write_text('\n'.join(table) + '\n')
+            if folder is not None:
+                print(*table, sep='\n')
+                (folder / 'comparison.txt').write_text('\n'.join(table) + '\n')
 
 
 if __name__ == '__main__':
