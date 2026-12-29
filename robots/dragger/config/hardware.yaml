@@ -3,7 +3,7 @@
 # Wheel geometry and the actual control update rate remain in controllers.yaml.
 #
 
-device: /dev/ttyACM0           # Arduino Mega 256 USB serial device - https://github.com/slgrobotics/Misc/tree/master/Arduino/Sketchbook/DraggerROS
+device: /dev/ttyWHEELS         # Arduino Mega 256 USB serial device - https://github.com/slgrobotics/Misc/tree/master/Arduino/Sketchbook/DraggerROS
 baud_rate: 115200
 timeout: 1000                  # serial response timeout, ms
 reconnect_interval: 2          # seconds
