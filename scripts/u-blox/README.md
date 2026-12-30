@@ -2,6 +2,8 @@ Back to [Main Project Home](https://github.com/slgrobotics/articubot_one/wiki)
 
 -----------------------
 
+> For a regular NMEA GPS setup see [this guide](https://github.com/slgrobotics/robots_bringup/blob/main/Docs/Sensors/GPS.md).
+
 # Dual-antenna RTK GPS on Dragger
 
 **Contents:**
