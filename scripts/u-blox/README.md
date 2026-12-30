@@ -2,6 +2,8 @@ Back to [Main Project Home](https://github.com/slgrobotics/articubot_one/wiki)
 
 -----------------------
 
+> For a regular NMEA GPS setup see [this guide](https://github.com/slgrobotics/robots_bringup/blob/main/Docs/Sensors/GPS.md).
+
 # Dual-antenna RTK GPS on Dragger
 
 **Contents:**
@@ -116,8 +118,12 @@ bytes and unsigned integer value:
 
 ## Program USB serials once
 
-> **Important:** the ROS2 [u-blox driver](https://github.com/aussierobots/ublox_dgnss) relies on `DEVICE_SERIAL_STRING` values for identifying *main* and *secondary* GPS devices.
+> **Important:**
+> - the ROS2 [u-blox driver](https://github.com/aussierobots/ublox_dgnss) relies on `DEVICE_SERIAL_STRING` values for identifying *main* and *secondary* GPS devices.
 > These values must be programed into ZED-F9P `FLASH` memory.
+> - As of Dec 29,2026 the PR [#86](https://github.com/aussierobots/ublox_dgnss/pull/86) is still pending.
+> The recent updates for Issue [#82](https://github.com/aussierobots/ublox_dgnss/pull/82) have not made it to the binaries.
+> Use [this branch](https://github.com/slgrobotics/ublox_dgnss/tree/fixing_indexes) and compile driver from sources.
 
 Both boards originally advertised the same product name and no USB serial.
 Only one u-blox entry appeared under `/dev/serial/by-id/`.
