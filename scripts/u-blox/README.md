@@ -44,7 +44,7 @@ helps the front receiver measure the direction between the two antennas.
 
 > **Tip:** Check out:
 > - the [RTK Base Station](https://github.com/slgrobotics/Esp32_RTK_BaseStation) project
-> - the ROS2 [u-blox driver](https://github.com/aussierobots/ublox_dgnss)
+> - the ROS2 [u-blox driver](https://github.com/slgrobotics/ublox_dgnss) - my fork (and the [original](https://github.com/aussierobots/ublox_dgnss))
 > - a ZED-F9P Moving Base [Application Note](https://content.u-blox.com/sites/default/files/documents/ZED-F9P-MovingBase_AppNote_UBX-19009093.pdf)
 > - SparkFun GPS-RTK-SMA ZED-F9P [Breakout](https://www.sparkfun.com/sparkfun-gps-rtk-sma-breakout-zed-f9p-qwiic.html)
 
