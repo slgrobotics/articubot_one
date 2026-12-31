@@ -86,6 +86,8 @@ def generate_launch_description():
             'baud': 38400,
             'rate_hz': 5,
             'frame_id': 'gps_link',
+            'horizontal_covariance_multiplier': 1.0,
+            'horizontal_covariance_floor': 3.0,  # m² per horizontal principal axis
             'gps_l5_health_override': True,  # False restores native GPS L5 health checks.
         }],
     )
