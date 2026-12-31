@@ -12,17 +12,21 @@ Stop the standalone launch before starting dragger.sensors.launch.py or
 dragger.launch.py. Both already include this file.
 
 Enable exactly one gps_nodes assignment near the end of this file and rebuild
-articubot_one after switching modes. Both modes publish NavSatFix on /gps/fix
+articubot_one after switching modes. All three modes publish NavSatFix on /gps/fix
 under the optional robot namespace.
 
-Requires an F9P driver with CFG_I2COUTPROT_NMEA support. Both receivers must
+Dual F9P mode requires an F9P driver with CFG_I2COUTPROT_NMEA support. Both receivers must
 start with factory defaults except for their saved USB serial strings.
 Power-cycle both after using a different RAM configuration.
 
-UBX (default) selects two ZED-F9Ps by USB serial and requests 5 Hz updates.
+Dual F9P (default) selects two ZED-F9Ps by USB serial and requests 5 Hz updates.
 The rear moving base receives radio corrections and sends its own RTCM stream
 to the main rover over UART2 at 57600 baud. Check rel_pos_heading_valid on
 /gps/main/ubx_nav_rel_pos_ned before using the reported heading.
+
+Single NEO-F10N uses UBX on /dev/ttyUSB0 at 38400 baud and publishes
+at 5 Hz. Source ~/gps_ws/install/setup.bash and stop any standalone F10N
+driver before launching. GPS L5 uses L1 health for evaluation.
 
 NMEA starts a single nmea_navsat_driver on /dev/ttyUSBGPS at 115200 baud.
 See scripts/u-blox/README.md for USB serial setup and RTK diagnostics.
@@ -66,8 +70,28 @@ def generate_launch_description():
         remappings=[("fix", "gps/fix")]
     )
 
-    # Keep the factory 3D-only fix mode and GPS time reference.
     gps_namespace = PathJoinSubstitution(['/', namespace, 'gps'])
+
+    # A SparkFun GNSS L1/L5 Breakout - NEO-F10N, SMA  - https://www.sparkfun.com/sparkfun-gnss-l1-l5-breakout-neo-f10n-sma.html
+    ublox_f10n_node = Node(
+        package='ublox_f10n_node',
+        executable='run_f10n.py',
+        namespace=gps_namespace,  # Relative fix topic resolves to /<namespace>/gps/fix.
+        output='screen',
+        respawn=True,
+        respawn_delay=10,
+        parameters=[{
+            'use_sim_time': use_sim_time,
+            'port': '/dev/ttyUSB0',
+            'baud': 38400,
+            'rate_hz': 5,
+            'frame_id': 'gps_link',
+            'gps_l5_health_override': True,  # False restores native GPS L5 health checks.
+        }],
+    )
+
+    # A "dual F9P RTK" configuration is preferred for accurate heading and position.
+    # Keep the factory 3D-only fix mode and GPS time reference.
     main_namespace = PathJoinSubstitution([gps_namespace, 'main'])
     secondary_namespace = PathJoinSubstitution([gps_namespace, 'secondary'])
     f9p_common = {
@@ -186,9 +210,10 @@ def generate_launch_description():
         remappings=[('fix', PathJoinSubstitution([gps_namespace, 'fix']))],
     )
 
-    # Enable exactly one line. Both configurations publish gps/fix.
-    gps_nodes = [moving_base, rover, gps_fix]  # Dual F9P RTK (UBX)
+    # Enable exactly one line. All three configurations publish gps/fix.
+    gps_nodes = [moving_base, rover, gps_fix]  # Dual F9P RTK (UBX over USB)
     # gps_nodes = [nmea_gps_node]              # Serial NMEA
+    # gps_nodes = [ublox_f10n_node]            # Single F10N (UBX protocol over USB serial)
 
     return LaunchDescription([
         DeclareLaunchArgument('namespace', default_value=''),
