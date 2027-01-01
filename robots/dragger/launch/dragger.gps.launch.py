@@ -24,6 +24,8 @@ The rear moving base receives radio corrections and sends its own RTCM stream
 to the main rover over UART2 at 57600 baud. Check rel_pos_heading_valid on
 /gps/main/ubx_nav_rel_pos_ned before using the reported heading.
 
+See https://github.com/slgrobotics/robots_bringup/blob/main/Docs/Sensors/PersistentUSB.md for USB serial setup and troubleshooting.
+
 Single NEO-F10N uses UBX on /dev/ttyUSB0 at 38400 baud and publishes
 at 5 Hz. Source ~/gps_ws/install/setup.bash and stop any standalone F10N
 driver before launching. GPS L5 uses L1 health for evaluation.
@@ -82,7 +84,7 @@ def generate_launch_description():
         respawn_delay=10,
         parameters=[{
             'use_sim_time': use_sim_time,
-            'port': '/dev/ttyUSB0',
+            'port': '/dev/ttyGPS_F10N',
             'baud': 38400,
             'rate_hz': 5,
             'frame_id': 'gps_link',
