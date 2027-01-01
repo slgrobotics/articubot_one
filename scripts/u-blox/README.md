@@ -42,11 +42,12 @@ helps the front receiver measure the direction between the two antennas.
 
 <img width="517" height="361" alt="moving_base_gnss" src="https://github.com/user-attachments/assets/6e677b67-fb24-4b2e-8729-3ed1e323a23d" />
 
-> **Tip:** Check out:
+> **Check out:**
 > - the [RTK Base Station](https://github.com/slgrobotics/Esp32_RTK_BaseStation) project
 > - the ROS2 [u-blox driver](https://github.com/slgrobotics/ublox_dgnss) - my fork (and the [original](https://github.com/aussierobots/ublox_dgnss))
 > - a ZED-F9P Moving Base [Application Note](https://content.u-blox.com/sites/default/files/documents/ZED-F9P-MovingBase_AppNote_UBX-19009093.pdf)
 > - SparkFun GPS-RTK-SMA ZED-F9P [Breakout](https://www.sparkfun.com/sparkfun-gps-rtk-sma-breakout-zed-f9p-qwiic.html)
+> - review [this guide](https://github.com/slgrobotics/robots_bringup/blob/main/Docs/Sensors/PersistentUSB.md) for persistent serial names assignment for test scripts.
 
 ## Hardware and wiring
 
@@ -118,12 +119,17 @@ bytes and unsigned integer value:
 
 ## Program USB serials once
 
+We need to run two instances of the `ublox_dgnss` driver: one for the *Rover* receiver and another for the *Moving base*. Each instance must identify and connect to its dedicated board; 
+the boards are not interchangeable. USB-to-serial adapter assignments in `udev` do not matter, as the driver uses the USB interface and ignores serial interfaces completely.
+
+Still, you need to maintain and rebind serial names for the scripts to work, see [this guide](https://github.com/slgrobotics/robots_bringup/blob/main/Docs/Sensors/PersistentUSB.md) for persistent serial names assignment.
+Use [dragger_usb_rebind.sh](https://github.com/slgrobotics/articubot_one/blob/lyrical/scripts/u-blox/dragger_usb_rebind.sh) script when the names disappear after running the driver.
+
 > **Important:**
 > - the ROS2 [u-blox driver](https://github.com/aussierobots/ublox_dgnss) relies on `DEVICE_SERIAL_STRING` values for identifying *main* and *secondary* GPS devices.
 > These values must be programed into ZED-F9P `FLASH` memory.
-> - As of Dec 29,2026 the PR [#86](https://github.com/aussierobots/ublox_dgnss/pull/86) is still pending.
-> The recent updates for Issue [#82](https://github.com/aussierobots/ublox_dgnss/pull/82) have not made it to the binaries.
-> Use [this branch](https://github.com/slgrobotics/ublox_dgnss/tree/fixing_indexes) and compile driver from sources.
+> - As of Jan 1,2027 the recent updates for Issues [#82](https://github.com/aussierobots/ublox_dgnss/pull/82) and PR [#86](https://github.com/aussierobots/ublox_dgnss/pull/86) have not made it to the binaries.
+> Use [this fork](https://github.com/slgrobotics/ublox_dgnss) or the [upstream repo](https://github.com/aussierobots/ublox_dgnss) and compile driver from sources.
 
 Both boards originally advertised the same product name and no USB serial.
 Only one u-blox entry appeared under `/dev/serial/by-id/`.
